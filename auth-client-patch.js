@@ -319,6 +319,11 @@
       }
       if (changed) history.replaceState(null, "", url.pathname + (url.search || "") + (url.hash || ""));
     } catch (e) {}
+    // Hand the now-clean URL back to the page's history router (it deliberately skipped
+    // replaceState at load while the OAuth / magic-link callback was still in the URL).
+    try {
+      if (typeof window !== "undefined" && typeof window.BBSajuAfterAuthUrlClean === "function") window.BBSajuAfterAuthUrlClean();
+    } catch (e) {}
   }
 
   function captureUrlRefToPending() {
@@ -1235,7 +1240,7 @@
       ? Promise.resolve(injectedClient)
       : loadSdk().then(function (sdk) {
           return sdk.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" }
           });
         });
 
