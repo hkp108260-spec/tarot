@@ -1,10 +1,12 @@
 # 별별타로 (tarot.bbsaju.com)
 
 - 별별사주(`https://bbsaju.com`)의 자매 서비스 — 정통 타로 78장(정·역 156가지 풀이) 웹 버전
-- 메뉴: **오늘의 타로**(무료 · 1장, 매일의 메시지) · **연애 속마음**(990원 · 3장 리딩) · **고민 해결**(990원 · 3장 리딩)
+- **홈 화면**: 별별사주처럼 **3×2 메뉴 카드** — `오늘의 타로`(무료 · 1장) · `연애 속마음`(990원 · 3장) · `고민 해결`(990원 · 3장) / `YES / NO 타로`(무료 · 1장) · `재회·인연`(990원 · 3장) · `금전·이직`(990원 · 3장) + 계절 배너 **`✨ 2027 신년 타로`**(990원 · 3장 · 상반기/하반기/핵심 열쇠) + **`🎁 990원 티켓 나눠주기`** 배너(최대 5장)
+- **리딩 화면**: 모드 카드를 누르면 `← 홈` 버튼과 함께 반달 부채꼴 카드 펼침이 열립니다. 12장의 카드가 **반달 부채꼴(팬)**로 펼쳐지고, 카드를 톡 누르면 그 자리에서 곧게 일어서며 뒤집히고(골드 글로우 · 고른 순서 배지 `1`/`2`/`3`), 다시 톡 누르면 선택이 풀립니다. 결과 아래 **`친구에게 공유하기`** 버튼(`navigator.share` → 클립보드 → 선택 가능한 텍스트 폴백 모달).
+- **YES / NO 타로**: 카드 극성(긍정·중립·주의)과 정/역방향으로 `YES` / `MAYBE` / `NO` 판정 배지 + 한 줄 이유 + 실천 조언.
+- **4개 언어(🌐)**: `한국어 · English · 日本語 · 繁體中文` — 헤더 지구본 드롭다운, `localStorage.tarot_lang`에 저장. UI 문자열·모드·프라이버시/약관·공유·초대 문구와 **78장 카드 이름·정/역 키워드·풀이**까지 전부 번역(영/일/중에 한국어 잔여 0).
 - 카드 고르기: `정통 78장 전체` / `메이저 22장만` · 최근 뽑은 타로 5개는 브라우저 `localStorage`에만 저장
-- 카드 고르기 화면: 12장의 카드가 **반달 부채꼴(팬)**로 펼쳐집니다 — 카드를 톡 누르면 그 자리에서 곧게 일어서며 뒤집히고(골드 글로우 · 고른 순서 배지 `1`/`2`/`3`), 다시 톡 누르면 선택이 풀립니다. 마우스 호버·키보드 포커스에서도 같은 리프트 효과, `prefers-reduced-motion`에서는 애니메이션을 끕니다.
-- 상단 **`← 별별사주 홈`** 링크(`https://bbsaju.com`) · **`로그인`** 버튼, 하단 푸터(개인정보처리방침 · 이용약관 모달 · 문의 `hkp108260@gmail.com` · `© 2026 별별타로 (tarot.bbsaju.com)`)
+- 상단 **`← 별별사주 홈`** 링크(`https://bbsaju.com`) · **`🌐 언어`** · **`로그인`** 버튼, 하단 푸터(개인정보처리방침 · 이용약관 모달 · 문의 `hkp108260@gmail.com` · `© 2026 별별타로 (tarot.bbsaju.com)`)
 - SNS·검색 미리보기용 `og-image.png`(1200×630) · `favicon.png`(192×192) · GitHub Pages 커스텀 도메인용 `CNAME`(`tarot.bbsaju.com`)
 - 정적 파일 구성(`index.html`, `auth-client-patch.js`, `og-image.png`, `favicon.png`, `cardback.png`, `CNAME`, `README.md`)이라 GitHub Pages에 그대로 올리면 배포 끝
 
@@ -12,10 +14,11 @@
 
 - `auth-client-patch.js`는 **별별사주(`bbsaju.com`)와 같은 Supabase 프로젝트**를 씁니다.
   - `https://gawrhizkwnisbppgazfl.supabase.co` · Publishable key `sb_publishable_eowr2ruHaJF54mHckcWayw_9CLHZ07c`
-  - 별별사주용 `auth-client-patch.js`와 설정·동작이 같고, 다른 점은 `siteUrl()`이 **`window.location.origin + '/'`**(= `https://tarot.bbsaju.com/`)를 OAuth·매직링크 `redirectTo`로 돌려주는 것뿐입니다.
+  - 별별사주용 `auth-client-patch.js`와 설정·동작이 같고, 다른 점은 `siteUrl()`이 **`window.location.origin + '/'`**(= `https://tarot.bbsaju.com/`)를 OAuth·매직링크 `redirectTo`로 돌려주는 것과, 초대 링크 기준 주소가 `https://tarot.bbsaju.com/`라는 점입니다.
 - 같은 계정(카카오 · Google · 이메일 매직링크)과 같은 `profiles` 행을 쓰므로 **990원 티켓 잔액(`profiles.tickets`)이 별별사주와 공용**입니다. 로그인 후 우측 로그인 버튼을 누르면 계정 메뉴에 `내 990원 티켓 N장`이 표시되고, 990원 3장 리딩 아래 미리보기 문구에도 공용 잔액 한 줄이 붙습니다.
+- **🎁 990원 티켓 나눠주기(친구 초대)**: `https://tarot.bbsaju.com/?ref={내 코드}` 링크를 복사하거나 카톡·SNS로 보내면, 친구가 링크로 들어와 로그인(`bbsaju_pending_ref`에 저장 후 OAuth 복귀 시 자동 등록) 또는 초대 코드를 직접 입력했을 때 **서로 1장씩** 적립되고, 초대한 사람 적립은 **평생 최대 5장**(`claim_referral` RPC와 같은 상한)입니다. 로그인 전·오프라인(미니앱)에서는 `localStorage` 기반 미리보기로 같은 5장 상한을 지킵니다.
 - Supabase 세션은 **도메인(origin)별로 저장**됩니다. 그래서 `bbsaju.com`에서 로그인한 계정을 `tarot.bbsaju.com`에서 처음 한 번 더 로그인해야 합니다(같은 카카오·Google 계정으로 1탭, 같은 계정·같은 티켓 잔액 그대로).
-- **오프라인/CDN 장애 시 폴백**: supabase-js CDN이 로드되지 않으면 로그인 UI만 조용히 물러나고, 타로 뽑기·리딩·기록은 기존처럼 로컬에서 그대로 동작합니다(콘솔 경고 1줄만 남고 오류 없음). 로그인 버튼을 누르면 "인터넷에 연결되면 로그인할 수 있어요" 안내만 뜹니다.
+- **오프라인/CDN 장애 시 폴백**: supabase-js CDN이 로드되지 않으면 로그인 UI만 조용히 물러나고, 타로 뽑기·리딩·기록·티켓 미리보기는 로컬에서 그대로 동작합니다(콘솔 경고 1줄만 남고 오류 없음).
 - 현재 990원 모드는 기존과 같은 **무료 미리보기** 상태이고, 티켓 **차감(사용) RPC는 아직 DB에 없어** 잔액 표시까지만 연동돼 있습니다. 다음 단계에서 `spend_ticket` 같은 SECURITY DEFINER RPC를 만든 뒤 `BBSajuAuth.client.rpc(...)`로 연결하면 됩니다.
 
 ## 배포 후 남은 설정 (나중에 Supabase / Kakao / Google 콘솔에서)
@@ -28,10 +31,11 @@
    - OAuth Redirect URI는 지금처럼 Supabase 콜백(`https://gawrhizkwnisbppgazfl.supabase.co/auth/v1/callback`) 하나만 쓰면 됩니다.
 3. (선택) **Google Cloud OAuth 클라이언트**의 Authorized JavaScript origins에 `https://tarot.bbsaju.com` 추가
    - Google 승인 리다이렉트 URI는 지금처럼 Supabase 콜백 하나만 쓰면 됩니다.
-4. **가비아 DNS**: `CNAME` 레코드 `tarot` → `hkp108260-spec.github.io.` (1줄 추가, 도메인 추가 구매 없음) → GitHub Pages Settings에 Custom domain `tarot.bbsaju.com` 등록·HTTPS 발급 대기
+4. **가비아 DNS**: `CNAME` 레코드 `tarot` → `hkp108260-spec.github.io.` (1줄 추가, 도메인 구매 없음) → GitHub Pages Settings에 Custom domain `tarot.bbsaju.com` 등록·HTTPS 발급 대기
 
 ## 참고
 
-- `byeolbyeol-tarot-web/index.html`은 `tarot-miniapp/index.html`(Pickle 미니앱, 원본 유지)에 웹용 헤더·푸터·모달·로그인 연동을 얹은 것입니다. 타로 코드와 카드 뒷면 데이터(85275자 base64)는 원본과 바이트 단위로 같습니다.
+- `byeolbyeol-tarot-web/index.html`과 `tarot-miniapp/index.html`(Pickle 미니앱)은 **같은 파일**입니다. 카드 뒷면 base64(85,275자)는 원본과 바이트 단위로 같고, `auth-client-patch.js`도 두 폴더에 같은 내용으로 들어 있습니다.
+- 빌드/테스트 스크립트: `tmp_tarot_upgrade/build_v2.py`, `tmp_tarot_upgrade/test_v2.py` (QuickJS 가짜 DOM으로 4개 언어 × 7개 모드 × 78장 카드를 전부 실행 검증).
 - `cardback.png`는 `og-image.png`·`favicon.png` 제작에 쓴 원본 일러스트입니다(페이지 안에는 최적화된 JPEG data URI가 심겨 있어 따로 불러오지 않습니다).
 - 타로 풀이는 재미와 자기 성찰을 위한 오락·참고용 콘텐츠이며, 의학·법률·재무 등의 전문적 판단을 대체하지 않습니다.
