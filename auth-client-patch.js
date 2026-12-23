@@ -51,7 +51,7 @@
   var SUPABASE_URL = "https://gawrhizkwnisbppgazfl.supabase.co";
   var SUPABASE_ANON_KEY = "sb_publishable_eowr2ruHaJF54mHckcWayw_9CLHZ07c";
   var SUPABASE_JS_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-  var CANONICAL_SITE = "https://bbsaju.com/";
+  var CANONICAL_SITE = "https://tarot.bbsaju.com/";
   var PENDING_REF_KEY = "bbsaju_pending_ref";
 
   var override = (typeof window !== "undefined" && window.BBSAJU_SUPABASE_CONFIG) || null;
@@ -104,8 +104,8 @@
       linkFail: "링크를 복사하지 못했어요",
       shareCopied: "초대 링크를 복사했어요! 친구에게 붙여넣어 보내 주세요.",
       copyFail: "복사하지 못했어요. 아래 문구를 길게 눌러 복사해 주세요.",
-      shareTitle: "별별사주 · 990원 무료 티켓 선물",
-      shareText: "별별사주 990원 무료 티켓 선물했어요! 🎁 아래 링크로 들어오면 2027 신년운세·연애운·궁합을 무료로 볼 수 있어요.",
+      shareTitle: "별별타로 · 990원 무료 티켓 선물",
+      shareText: "별별타로 990원 무료 티켓 선물했어요! 🎁 아래 링크로 들어오면 오늘의 타로·연애 속마음·2027 신년 타로를 무료로 볼 수 있어요.",
       otpPlaceholder: "이메일 주소",
       otpSend: "로그인 링크 받기",
       otpSending: "보내는 중…",
@@ -143,8 +143,8 @@
       linkFail: "Couldn't copy the link",
       shareCopied: "Invite link copied! Paste it to a friend.",
       copyFail: "Couldn't copy. Long-press the text below to copy it.",
-      shareTitle: "StarSaju · Free $0.99 Ticket Gift",
-      shareText: "I'm gifting you a free $0.99 ticket on StarSaju! 🎁 Open the link to view your 2027 New Year fortune, love fortune and compatibility for free.",
+      shareTitle: "Byeolbyeol Tarot · Free $0.99 Ticket Gift",
+      shareText: "I'm gifting you a free $0.99 ticket on Byeolbyeol Tarot! 🎁 Open the link to view today's tarot, love readings and the 2027 New Year spread for free.",
       otpPlaceholder: "Email address",
       otpSend: "Send login link",
       otpSending: "Sending…",
@@ -182,8 +182,8 @@
       linkFail: "リンクをコピーできませんでした",
       shareCopied: "招待リンクをコピーしました！友だちに貼り付けて送ってください。",
       copyFail: "コピーできませんでした。下の文を長押ししてコピーしてください。",
-      shareTitle: "星々四柱 · ¥100 無料チケットのプレゼント",
-      shareText: "星々四柱の無料チケット（¥100相当）をプレゼント！🎁 下のリンクから、2027年の新年運勢・恋愛運・相性を無料で見られます。",
+      shareTitle: "星々タロット · ¥100 無料チケットのプレゼント",
+      shareText: "星々タロットの無料チケット（¥100相当）をプレゼント！🎁 下のリンクから、今日のタロット・恋の本音・2027年新年タロットを無料で見られます。",
       otpPlaceholder: "メールアドレス",
       otpSend: "ログインリンクを受け取る",
       otpSending: "送信中…",
@@ -221,8 +221,8 @@
       linkFail: "無法複製連結",
       shareCopied: "已複製邀請連結！請貼給朋友傳送。",
       copyFail: "無法複製。請長按下方文字複製。",
-      shareTitle: "星辰八字 · 免費體驗券禮物",
-      shareText: "送你一張星辰八字 NT$30 免費體驗券！🎁 點開下方連結，就能免費查看 2027 新年運勢、戀愛運與八字合盤。",
+      shareTitle: "星辰塔羅 · 免費體驗券禮物",
+      shareText: "送你一張星辰塔羅 NT$30 免費體驗券！🎁 點開下方連結，就能免費查看今日塔羅、戀愛真心與 2027 新年塔羅。",
       otpPlaceholder: "Email 地址",
       otpSend: "寄送登入連結",
       otpSending: "寄送中…",
@@ -244,7 +244,7 @@
 
   function currentLang() {
     var lang = "ko";
-    try { lang = localStorage.getItem("saju_lang") || "ko"; } catch (e) {}
+    try { lang = localStorage.getItem("tarot_lang") || localStorage.getItem("saju_lang") || "ko"; } catch (e) {}
     if (!I18N[lang]) lang = "ko";
     return lang;
   }
