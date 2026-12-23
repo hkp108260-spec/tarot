@@ -6,7 +6,7 @@
 - **YES / NO 타로**: 카드 극성(긍정·중립·주의)과 정/역방향으로 `YES` / `MAYBE` / `NO` 판정 배지 + 한 줄 이유 + 실천 조언.
 - **4개 언어(🌐)**: `한국어 · English · 日本語 · 繁體中文` — 헤더 지구본 드롭다운, `localStorage.tarot_lang`에 저장. UI 문자열·모드·프라이버시/약관·공유·초대 문구와 **78장 카드 이름·정/역 키워드·풀이**까지 전부 번역(영/일/중에 한국어 잔여 0).
 - 카드 고르기: `정통 78장 전체` / `메이저 22장만` · 최근 뽑은 타로 5개는 브라우저 `localStorage`에만 저장
-- 상단 **`← 별별사주 홈`** 링크(`https://bbsaju.com`) · **`🌐 언어`** · **`로그인`** 버튼, 하단 푸터(개인정보처리방침 · 이용약관 모달 · 문의 `hkp108260@gmail.com` · `© 2026 별별타로 (tarot.bbsaju.com)`)
+- 상단 **브랜드 전환 탭**(`별별사주` 링크 → `https://bbsaju.com` | `별별타로` 활성 탭) · **`🌐 언어`** · **`로그인`** 버튼, 하단 푸터(개인정보처리방침 · 이용약관 모달 · 문의 `hkp108260@gmail.com` · `© 2026 별별타로 (tarot.bbsaju.com)`)
 - SNS·검색 미리보기용 `og-image.png`(1200×630) · `favicon.png`(192×192) · GitHub Pages 커스텀 도메인용 `CNAME`(`tarot.bbsaju.com`)
 - 정적 파일 구성(`index.html`, `auth-client-patch.js`, `og-image.png`, `favicon.png`, `cardback.png`, `CNAME`, `README.md`)이라 GitHub Pages에 그대로 올리면 배포 끝
 
