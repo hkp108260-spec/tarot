@@ -45,3 +45,4 @@
 - 빌드/테스트 스크립트: `tmp_tarot_upgrade/build_v2.py`, `tmp_tarot_upgrade/test_v2.py` (QuickJS 가짜 DOM으로 4개 언어 × 7개 모드 × 78장 카드를 전부 실행 검증).
 - `cardback.png`는 `og-image.png`·`favicon.png` 제작에 쓴 원본 일러스트입니다(페이지 안에는 최적화된 JPEG data URI가 심겨 있어 따로 불러오지 않습니다).
 - 타로 풀이는 재미와 자기 성찰을 위한 오락·참고용 콘텐츠이며, 의학·법률·재무 등의 전문적 판단을 대체하지 않습니다.
+- **🔮 타로 가이드·사전 (`guide/`)** — SEO·AdSense 대비 정적 가이드/사전: `guide/index.html`(허브·별별타로 소개·FAQ), `guide/tarot-basics.html`(타로 입문 가이드), `guide/major-arcana.html`(메이저 22장), `guide/minor-arcana.html`(마이너 56장·슈트 필터 탭), `guide/privacy.html`·`guide/terms.html`(정적 정책 페이지) + 루트 `sitemap.xml`·`robots.txt`. 카드 사전 문구는 `index.html`의 78장 데이터(`MAJOR`·`MINOR`·영문명)에서 그대로 생성. 메인 홈의 UI·동작은 그대로 두고 푸터에 `타로 사전` 링크 하나만 추가. 광고 스크립트(ca-pub)는 아직 넣지 않음.
