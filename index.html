@@ -3260,8 +3260,20 @@ header {
     }
     // 1) any modal/sheet open → close it first and stay on the current view
     if (closeOpenOverlays()) {
-      if (view === "spread" && isModeName(mode)) histPush({ view: "page", page: mode }, "#" + mode);
-      else histReplace({ view: "home" }, baseUrl());
+      const pst = (e && e.state) ? e.state : histState();
+      if (pst && pst.view === "upsell") {
+        // Modal opened from an upsell step (e.g. 🎁 ticket link in 2,900원) and Back landed on the
+        // previous upsell entry → show that step again without pushing, so Back keeps stepping
+        // 2,900 → 1,900 → reading → Home.
+        upsOpenSheet(pst.tier, upsOpen.topic, { history: false });
+      } else if (view === "spread" && isModeName(mode) && pst && pst.view === "page" && pst.page === mode) {
+        // Back already landed on this reading's own history entry → don't push a duplicate one.
+        histReplace({ view: "page", page: mode }, "#" + mode);
+      } else if (view === "spread" && isModeName(mode)) {
+        histPush({ view: "page", page: mode }, "#" + mode);
+      } else {
+        histReplace({ view: "home" }, baseUrl());
+      }
       return;
     }
     const st = (e && e.state) ? e.state : histState();
