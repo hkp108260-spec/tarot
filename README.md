@@ -3,6 +3,7 @@
 - 별별사주(`https://bbsaju.com`)의 자매 서비스 — 정통 타로 78장(정·역 156가지 풀이) 웹 버전
 - 메뉴: **오늘의 타로**(무료 · 1장, 매일의 메시지) · **연애 속마음**(990원 · 3장 리딩) · **고민 해결**(990원 · 3장 리딩)
 - 카드 고르기: `정통 78장 전체` / `메이저 22장만` · 최근 뽑은 타로 5개는 브라우저 `localStorage`에만 저장
+- 카드 고르기 화면: 12장의 카드가 **반달 부채꼴(팬)**로 펼쳐집니다 — 카드를 톡 누르면 그 자리에서 곧게 일어서며 뒤집히고(골드 글로우 · 고른 순서 배지 `1`/`2`/`3`), 다시 톡 누르면 선택이 풀립니다. 마우스 호버·키보드 포커스에서도 같은 리프트 효과, `prefers-reduced-motion`에서는 애니메이션을 끕니다.
 - 상단 **`← 별별사주 홈`** 링크(`https://bbsaju.com`) · **`로그인`** 버튼, 하단 푸터(개인정보처리방침 · 이용약관 모달 · 문의 `hkp108260@gmail.com` · `© 2026 별별타로 (tarot.bbsaju.com)`)
 - SNS·검색 미리보기용 `og-image.png`(1200×630) · `favicon.png`(192×192) · GitHub Pages 커스텀 도메인용 `CNAME`(`tarot.bbsaju.com`)
 - 정적 파일 구성(`index.html`, `auth-client-patch.js`, `og-image.png`, `favicon.png`, `cardback.png`, `CNAME`, `README.md`)이라 GitHub Pages에 그대로 올리면 배포 끝
