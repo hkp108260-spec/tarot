@@ -44,7 +44,7 @@
 
 ## 참고
 
-- `byeolbyeol-tarot-web/index.html`과 `tarot-miniapp/index.html`(Pickle 미니앱)은 **같은 파일**입니다. 카드 뒷면 base64(85,275자)는 원본과 바이트 단위로 같고, `auth-client-patch.js`도 두 폴더에 같은 내용으로 들어 있습니다.
+- `byeolbyeol-tarot-web/index.html`과 `tarot-miniapp/index.html`(임베드 미니앱)은 **같은 파일**입니다. 카드 뒷면 base64(85,275자)는 원본과 바이트 단위로 같고, `auth-client-patch.js`도 두 폴더에 같은 내용으로 들어 있습니다.
 - 빌드/테스트 스크립트: `tmp_tarot_upgrade/build_v2.py`, `tmp_tarot_upgrade/test_v2.py` (QuickJS 가짜 DOM으로 4개 언어 × 7개 모드 × 78장 카드를 전부 실행 검증).
 - `cardback.png`는 `og-image.png`·`favicon.png` 제작에 쓴 원본 일러스트입니다(페이지 안에는 최적화된 JPEG data URI가 심겨 있어 따로 불러오지 않습니다).
 - 타로 풀이는 재미와 자기 성찰을 위한 오락·참고용 콘텐츠이며, 의학·법률·재무 등의 전문적 판단을 대체하지 않습니다.
