@@ -3073,10 +3073,6 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
 }
 @keyframes synAiPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .syn-ai-chip { animation: none; } }
-.syn-ai-badge {
-  display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px;
-  background: #F1EAFF; color: #6B47A6; font-size: 10.5px; font-weight: 800; vertical-align: middle; white-space: nowrap;
-}
 .syn-ai-extra { padding-top: 10px; border-top: 1px dashed rgba(138, 102, 194, 0.28); }
 .syn-ai-advice-title { margin: 0 0 6px; font-size: 11.5px; font-weight: 800; color: #7D5AB6; }
 .syn-ai-advice { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -4692,10 +4688,10 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
 
   /* ===== ✨ 맞춤 AI 풀이 (Gemini Edge Function · 실패 시 조용히 기본 통합 리딩 유지) ===== */
   const TAROT_AI_UI = {
-    ko: { loading: ["✨ 카드를 꼼꼼히 읽어 보는 중...", "✨ 맞춤 풀이를 정리하고 있어요..."], badge: "맞춤 AI", advice: "바로 해볼 수 있는 3가지" },
-    en: { loading: ["✨ Reading your cards carefully...", "✨ Putting your personalized reading together..."], badge: "AI personalized", advice: "3 things you can do right now" },
-    ja: { loading: ["✨ カードをていねいに読み解いています...", "✨ あなた専用のリーディングをまとめています..."], badge: "AI個別鑑定", advice: "今すぐできる3つのこと" },
-    zh: { loading: ["✨ 正在細細解讀您的牌面...", "✨ 正在整理專屬解析內容..."], badge: "專屬 AI", advice: "現在就能做的 3 件事" }
+    ko: { loading: ["✨ 카드를 꼼꼼히 읽어 보는 중...", "✨ 맞춤 풀이를 정리하고 있어요..."], advice: "바로 해볼 수 있는 3가지" },
+    en: { loading: ["✨ Reading your cards carefully...", "✨ Putting your personalized reading together..."], advice: "3 things you can do right now" },
+    ja: { loading: ["✨ カードをていねいに読み解いています...", "✨ あなた専用のリーディングをまとめています..."], advice: "今すぐできる3つのこと" },
+    zh: { loading: ["✨ 正在細細解讀您的牌面...", "✨ 正在整理專屬解析內容..."], advice: "現在就能做的 3 件事" }
   };
   function tarotAiT() { return TAROT_AI_UI[curLang] || TAROT_AI_UI.ko; }
   function tarotAiEsc(s) {
@@ -4781,18 +4777,9 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
       el.textContent = sec.body;
       return true;
     };
-    const hasFlow = put(".syn-sec-flow .syn-flow", find("flow"));
+    put(".syn-sec-flow .syn-flow", find("flow"));
     put(".syn-sec-core .syn-core", find("core"));
     put(".syn-sec-action .syn-action-lead", find("action"));
-    if (hasFlow) {
-      const fl = card.querySelector(".syn-sec-flow .syn-label");
-      if (fl && !fl.querySelector(".syn-ai-badge")) {
-        const b = document.createElement("span");
-        b.className = "syn-ai-badge";
-        b.textContent = ui.badge;
-        fl.appendChild(b);
-      }
-    }
     let html = "";
     const advice = (reading && Array.isArray(reading.advice)) ? reading.advice.filter(Boolean).slice(0, 3) : [];
     if (advice.length) {
