@@ -123,7 +123,8 @@
       loading: "확인 중…",
       pillFmt: "보유 {n}개",
       pillOne: "보유 1개",
-      accountMenuAria: "{name}님 계정 메뉴"
+      accountMenuAria: "{name}님 계정 메뉴",
+      ownerPass: "👑 대표자 무료 · 무제한 프리패스"
     },
     en: {
       loginBtn: "Log in",
@@ -164,7 +165,8 @@
       loading: "Checking…",
       pillFmt: "{n} Stars",
       pillOne: "1 Star",
-      accountMenuAria: "Account menu for {name}"
+      accountMenuAria: "Account menu for {name}",
+      ownerPass: "👑 Owner Free Pass · Unlimited"
     },
     ja: {
       loginBtn: "ログイン",
@@ -205,7 +207,8 @@
       loading: "確認中…",
       pillFmt: "保有 {n}個",
       pillOne: "保有 1個",
-      accountMenuAria: "{name}さんのアカウントメニュー"
+      accountMenuAria: "{name}さんのアカウントメニュー",
+      ownerPass: "👑 代表者 無料 · 無制限パス"
     },
     zh: {
       loginBtn: "登入",
@@ -246,7 +249,8 @@
       loading: "確認中…",
       pillFmt: "持有 {n} 顆",
       pillOne: "持有 1 顆",
-      accountMenuAria: "{name} 的帳號選單"
+      accountMenuAria: "{name} 的帳號選單",
+      ownerPass: "👑 代表免費 · 無限通行證"
     }
   };
 
@@ -280,6 +284,49 @@
    * ──────────────────────────────────────────────────────────────────────── */
   var REF_CODE_RE = /^BB[A-HJ-NP-Z2-9]{4}$/;   // same alphabet as public.generate_ref_code()
   var REFERRAL_TICKET_CAP = 5;                 // referrer earns at most 5 referral tickets lifetime (same as SQL claim_referral)
+
+  /* ── 👑 대표자 전용 무제한 무료 프리패스 ──────────────────────────────
+     판단 근거는 오직 "실제 Supabase 로그인 세션"이다.
+     · session.user.email(소문자)이 OWNER_EMAILS 허용 목록과 일치하고
+       · 이메일 확인 완료(email_confirmed_at/confirmed_at) 또는
+         OAuth 인증 세션(Google·Kakao — app_metadata.provider는 Supabase 서버 설정)
+     일 때만 true. URL 파라미터나 localStorage 플래그로는 절대 켜지지 않는다. */
+  var OWNER_EMAILS = ["hkp108260@gmail.com", "bbsaju.help@gmail.com"];
+
+  function normalizeEmail(raw) {
+    return String(raw == null ? "" : raw).trim().toLowerCase();
+  }
+  function isOwnerEmail(raw) {
+    return OWNER_EMAILS.indexOf(normalizeEmail(raw)) !== -1;
+  }
+  function isOwnerSession(sess) {
+    if (!sess || typeof sess !== "object" || !sess.user) return false;
+    var u = sess.user;
+    if (!isOwnerEmail(u.email)) return false;
+    // ① 이메일 확인이 끝난 세션(매직링크·이메일 인증)
+    if (u.email_confirmed_at || u.confirmed_at) return true;
+    // ② OAuth 인증 세션(Google·Kakao 등)
+    var provider = String((u.app_metadata && u.app_metadata.provider) || "").toLowerCase();
+    if (!provider || provider === "email") return false;
+    var ids = Array.isArray(u.identities) ? u.identities : [];
+    if (!ids.length) return true;
+    return ids.some(function (it) {
+      return !!it && String(it.provider || "").toLowerCase() === provider;
+    });
+  }
+  function isOwnerActive() {
+    return isOwnerSession(session);
+  }
+  function notifyAuthChange() {
+    // 메인 스크립트(index.html)가 대표자 프리패스 UI를 즉시 갱신할 수 있게 알린다.
+    try {
+      if (typeof document !== "undefined" && document.dispatchEvent && typeof CustomEvent === "function") {
+        document.dispatchEvent(new CustomEvent("bbsaju-auth-change", {
+          detail: { signedIn: isSignedIn(), owner: isOwnerActive() }
+        }));
+      }
+    } catch (e) {}
+  }
 
   function normalizeRefCode(raw) {
     return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -385,6 +432,8 @@
       ".bbs-account-meta strong{font-size:14.5px;color:#2C2320;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
       ".bbs-account-meta span{font-size:11.5px;color:#8C7A71;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
       ".bbs-account-tickets{margin-top:10px;padding:8px 10px;border-radius:12px;background:#FFF6E6;color:#8A4E18;font-size:12.5px;font-weight:800;}",
+      ".bbs-account-owner{margin-top:10px;padding:7px 10px;border-radius:12px;background:#FFF3D2;border:1px solid rgba(214,160,52,0.45);color:#8A5A0B;font-size:12px;font-weight:800;line-height:1.4;}",
+      ".bbs-account-owner[hidden]{display:none;}",
       ".bbs-signout-btn{width:100%;margin-top:10px;min-height:40px;border-radius:12px;border:1.5px solid rgba(200,130,60,0.35);background:#FFF4DC;color:#8A4E18;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;}",
       ".bbs-email-form{display:flex;flex-direction:column;gap:8px;margin:10px 0 2px;}",
       ".bbs-email-form[hidden]{display:none;}",
@@ -472,6 +521,11 @@
     ticketsEl.id = "bbsAccountTickets";
     ticketsEl.className = "bbs-account-tickets";
 
+    var ownerEl = document.createElement("div");
+    ownerEl.id = "bbsAccountOwner";
+    ownerEl.className = "bbs-account-owner";
+    ownerEl.hidden = true;
+
     var signOutBtn = document.createElement("button");
     signOutBtn.type = "button";
     signOutBtn.id = "bbsSignOutBtn";
@@ -479,6 +533,7 @@
     signOutBtn.setAttribute("role", "menuitem");
 
     menu.appendChild(head);
+    menu.appendChild(ownerEl);
     menu.appendChild(ticketsEl);
     menu.appendChild(signOutBtn);
     topUtil.appendChild(menu);
@@ -603,6 +658,12 @@
     }
     if (ticketsEl) {
       ticketsEl.textContent = profile ? tt("myTicketsLine", { n: Number(profile.tickets) || 0 }) : "";
+    }
+    var ownerEl = document.getElementById("bbsAccountOwner");
+    if (ownerEl) {
+      var ownerOn = isOwnerActive();
+      ownerEl.hidden = !ownerOn;
+      ownerEl.textContent = ownerOn ? tt("ownerPass") : "";
     }
     if (signOutBtn) signOutBtn.textContent = tt("signOut");
     menu.setAttribute("aria-label", tt("accountMenuAria", { name: displayName() }));
@@ -790,6 +851,7 @@
       session = null; profile = null; joinedCount = 0; applySeq++;
       api.session = null;
       renderAllAuthUI();
+      notifyAuthChange();
       showToast(tt("signedOut"));
     };
     if (!client) { done(); return; }
@@ -834,11 +896,14 @@
     if (!session) {
       profile = null; joinedCount = 0;
       renderAllAuthUI();
+      notifyAuthChange();
       return Promise.resolve();
     }
+    notifyAuthChange();
     return refreshProfile(seq).then(function () {
       if (seq !== applySeq) return;
       renderAllAuthUI();
+      notifyAuthChange();
       return processPendingRef();
     });
   }
@@ -1331,6 +1396,7 @@
           session = null; profile = null; joinedCount = 0;
           api.session = null;
           renderAllAuthUI();
+          notifyAuthChange();
           return;
         }
         if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
@@ -1392,6 +1458,10 @@
   api.render = renderAllAuthUI;
   api.getSession = function () { return session; };
   api.getProfile = function () { return profile; };
+  api.OWNER_EMAILS = OWNER_EMAILS.slice();
+  api.isOwnerEmail = isOwnerEmail;
+  api.isOwnerSession = isOwnerSession;
+  api.isOwner = isOwnerActive;
   api.handleSnsClick = handleSnsClick;
   api.handleRedeemClick = handleRedeemClick;
   api.processPendingRef = processPendingRef;

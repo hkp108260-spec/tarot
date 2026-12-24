@@ -1034,6 +1034,9 @@ header {
 
 /* 990원 리딩 미리보기 안의 공용 별 한 줄 */
 .preview-note .wallet-line { display: block; margin-top: 3px; color: #6B47A6; font-weight: 700; }
+/* 👑 대표자 전용 무료 프리패스 (대표자 세션일 때만 DOM에 생성됨 · 일반 사용자 화면엔 0px) */
+.preview-note .wallet-line.owner-pass-line, .fu-wallet.owner-pass-line { color: #A9711C; }
+.owner-pass-price { color: #A9711C !important; }
 
 
 /* ============================================================
@@ -5316,7 +5319,11 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     const qs = followQuestions();
     const qIdx = ensureFollowRound();
     const pr = upPr();
-    const cta = fmt(f.cta, { t1: pr.t1, p1: pr.p1 });
+    const ownerPass = isOwnerAccount();
+    const opt = ownerPassT();
+    const cta = ownerPass
+      ? fmt(f.cta, { t1: opt.badge, p1: opt.ctaUnlimited })
+      : fmt(f.cta, { t1: pr.t1, p1: pr.p1 });
     const chips = followChipsHTML(qs, qIdx);
     return `
       <section class="follow-card funnel-card" id="followupBox" aria-label="${f.title}">
@@ -5334,7 +5341,7 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
           <button class="fu-btn fu-cta" id="fuDrawBtn" type="button">${cta}</button>
         </div>
         <div class="fu-note">${f.preview}</div>
-        <div class="fu-wallet">⭐ ${f.wallet}</div>
+        <div class="fu-wallet${ownerPass ? " owner-pass-line" : ""}" id="fuWallet">${ownerPass ? opt.wallet : ("⭐ " + f.wallet)}</div>
       </section>`;
   }
 
@@ -5567,6 +5574,7 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
       </button></div>`;
     }
     wrap.innerHTML = html;
+    syncOwnerPriceEls(wrap);
     const sb = wrap.querySelector ? wrap.querySelector("#shareResultBtn") : null;
     if (sb) sb.addEventListener("click", () => { shareResult(); });
     bindFollowup(wrap);
@@ -6054,6 +6062,69 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     try { return a.getProfile(); } catch (e) { return null; }
   }
 
+  /* ============================================================
+     👑 대표자 전용 무제한 무료 프리패스
+     · 판단 근거는 auth-client-patch.js의 BBSajuAuth.isOwner() 하나뿐이다.
+       (실제 Supabase 로그인 세션의 확인된 이메일이 허용 목록
+        hkp108260@gmail.com · bbsaju.help@gmail.com 과 일치하고
+        email_confirmed_at 또는 OAuth 인증 세션일 때만 true)
+     · URL 파라미터나 localStorage 플래그로는 절대 켜지지 않는다.
+     · 대표자 세션이면 별 잔액 확인·차감 없이 모든 덱·심층 풀이·추가 질문을
+       무제한으로 연다. 일반/비로그인 사용자 화면에는 어떤 문구도 노출되지 않는다.
+     ============================================================ */
+  const OWNER_PASS_TEXT = {
+    ko: { badge: "👑 대표자 무료", note: "👑 대표자 무료 · 별 차감 없이 모든 덱·심층 풀이 무제한", wallet: "👑 대표자 무료 · 별 차감 없이 무제한", ctaUnlimited: "무제한", vaultSaved: "👑 대표자 무료 · 보관함에 자동 저장했어요", tier2Btn: "👑 대표자 무료로 심층 보기 →" },
+    en: { badge: "👑 Owner Free Pass", note: "👑 Owner Free Pass · unlimited decks & deep readings, no Stars charged", wallet: "👑 Owner Free Pass · unlimited, no Stars charged", ctaUnlimited: "Unlimited", vaultSaved: "👑 Owner Free Pass · auto-saved to your vault", tier2Btn: "👑 View Deep Analysis — Owner Free Pass →" },
+    ja: { badge: "👑 代表者 無料", note: "👑 代表者 無料 · 星を消費せず全デッキ・深掘り読み放題", wallet: "👑 代表者 無料 · 星の消費なしで無制限", ctaUnlimited: "無制限", vaultSaved: "👑 代表者 無料 · 保存ボックスに自動保存しました", tier2Btn: "👑 代表者 無料で深層を見る →" },
+    zh: { badge: "👑 代表免費", note: "👑 代表免費 · 不扣星星，全部牌組與深度解讀無限觀看", wallet: "👑 代表免費 · 不扣星星，無限使用", ctaUnlimited: "無限", vaultSaved: "👑 代表免費 · 已自動存入收藏庫", tier2Btn: "👑 代表免費 查看深度解析 →" }
+  };
+  function ownerPassT() { return OWNER_PASS_TEXT[curLang] || OWNER_PASS_TEXT.ko; }
+  function isOwnerAccount() {
+    try {
+      const a = window.BBSajuAuth;
+      return !!(a && typeof a.isOwner === "function" && a.isOwner());
+    } catch (e) { return false; }
+  }
+  /* 대표자는 별 가격 표시 대신 작은 👑 배지로만 안내 (일반 사용자는 원래 가격 그대로) */
+  function syncOwnerPriceEls(root) {
+    const owner = isOwnerAccount();
+    const op = ownerPassT();
+    (root || document).querySelectorAll(".upsell-corner .up-price").forEach(el => {
+      el.textContent = owner ? op.badge : upPr().t2;
+      el.classList.toggle("owner-pass-price", owner);
+    });
+    (root || document).querySelectorAll(".upsell-corner .up-btn").forEach(el => {
+      const base = (upT().ui || {}).tier2Btn || "";
+      if (owner) el.textContent = op.tier2Btn;
+      else if (base) el.textContent = base;
+    });
+  }
+  /* 로그인·로그아웃 직후 대표자 프리패스 표시를 즉시 반영 */
+  function syncOwnerPassUI() {
+    try {
+      if (picked.length && MODES[mode] && picked.length === MODES[mode].count) {
+        renderResults(); // 리딩 화면을 대표자/일반 상태에 맞게 다시 그린다 (로그아웃 시 배지 제거)
+      }
+    } catch (e) {}
+    try { updateWalletNote(); } catch (e) {}
+    try { syncOwnerPriceEls(document); } catch (e) {}
+    try {
+      const el = document.getElementById("fuWallet");
+      if (el) {
+        const owner = isOwnerAccount();
+        const fw = (T().funnel || {}).wallet || "";
+        el.textContent = owner ? ownerPassT().wallet : ("⭐ " + fw);
+        el.classList.toggle("owner-pass-line", owner);
+      }
+    } catch (e) {}
+    try {
+      if (upsSheetEl() && upsSheetEl().classList.contains("open")) {
+        upsOpenSheet(upsOpen.tier, upsOpen.topic, { history: false });
+      }
+    } catch (e) {}
+  }
+  document.addEventListener("bbsaju-auth-change", syncOwnerPassUI);
+
   function getRefCode() {
     const p = authProfile();
     if (p && /^[A-Z0-9]{6}$/.test(p.ref_code || "")) return p.ref_code;
@@ -6283,6 +6354,10 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     let sig, html = null;
     if (!auth || !auth.activated) {
       sig = "fallback:" + curLang;
+    } else if (isOwnerAccount()) {
+      // 대표자 세션: 별 잔액 확인·표시 없이 프리패스 한 줄만
+      sig = "owner:" + curLang;
+      html = `${t.previewNote}<span class="wallet-line owner-pass-line">${ownerPassT().note}</span>`;
     } else {
       const session = auth.getSession ? auth.getSession() : null;
       const profile = auth.getProfile ? auth.getProfile() : null;
@@ -6529,9 +6604,9 @@ function upCornerHTML(topicKey) {
       '<div class="up-corner-sub">' + u.sub + '</div>' +
     '</div>' +
     '<button class="up-card up-card-2" type="button" data-upsell="1900" data-topic="' + topicKey + '">' +
-      '<span class="up-card-top"><span class="up-name">' + u.tier2Name + '</span><span class="up-price">' + pr.t2 + '</span></span>' +
+      '<span class="up-card-top"><span class="up-name">' + u.tier2Name + '</span><span class="up-price">' + (isOwnerAccount() ? ownerPassT().badge : pr.t2) + '</span></span>' +
       '<ul class="up-list">' + tp.b2.map(x => '<li>' + fill(x) + '</li>').join('') + '</ul>' +
-      '<span class="up-btn">' + u.tier2Btn + '</span>' +
+      '<span class="up-btn">' + (isOwnerAccount() ? ownerPassT().tier2Btn : u.tier2Btn) + '</span>' +
     '</button>';
 }
 function upCrossList(topicKey) {
@@ -6722,12 +6797,27 @@ function upsOpenSheet(tier, topic, opts) {
   const body = document.getElementById("upsellBody");
   const tierEl = document.getElementById("upsellSheetTier");
   const priceEl = document.getElementById("upsellSheetPrice");
+  const ownerPass = isOwnerAccount();
+  const opt = ownerPassT();
   tier = 1900;
   if (tierEl) tierEl.textContent = u.tier2Name;
-  if (priceEl) priceEl.textContent = upPr().t2;
+  if (priceEl) {
+    priceEl.textContent = ownerPass ? opt.badge : upPr().t2;
+    priceEl.classList.toggle("owner-pass-price", ownerPass);
+  }
   if (body) body.innerHTML = upSheetHTML(topic, tier, info.seed, info.score, {
     headline: info.headline, extra: info.extra, brand: T().brand, domain: "tarot.bbsaju.com", basis: info.basis
   });
+  if (ownerPass && body) {
+    body.querySelectorAll(".up-sheet-head .up-price, .up-sheet-head .up-sheet-badge").forEach(el => {
+      el.textContent = opt.badge;
+      el.classList.add("owner-pass-price");
+    });
+    const valEl = body.querySelector(".up-sheet-value");
+    if (valEl) { valEl.textContent = ""; valEl.style.display = "none"; }
+    const noteEl = body.querySelector(".up-note");
+    if (noteEl) noteEl.textContent = opt.note;
+  }
   upsOpen = { tier: tier, topic: topic };
   sheetEl.classList.add("open");
   try { vaultOnUpsellShown(tier, topic, info); } catch (e) {}
@@ -6962,7 +7052,7 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
     upsOpen.savedId = res.item.id;
     vaultRefreshSaveButtons();
     vaultUpdateHomePill();
-    if (!res.existed) { try { showToast(upFill(T().vaultToastAutoSaved, { tier: item.tier })); } catch (e) {} }
+    if (!res.existed) { try { showToast(isOwnerAccount() ? ownerPassT().vaultSaved : upFill(T().vaultToastAutoSaved, { tier: item.tier })); } catch (e) {} }
   }
 
   function vaultSetSaveBtn(btn, saved) {
@@ -8136,6 +8226,7 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
   renderHistory();
   vaultInit();
   initHistory();
+  try { window.BBSOwnerPass = { active: isOwnerAccount }; } catch (e) {}
 })();
 
 </script>

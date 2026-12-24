@@ -30,7 +30,8 @@
 - **🎁 별 나눠주기(친구 초대)**: `https://tarot.bbsaju.com/?ref={내 코드}` 링크를 복사하거나 카톡·SNS로 보내면, 친구가 링크로 들어와 로그인(`bbsaju_pending_ref`에 저장 후 OAuth 복귀 시 자동 등록) 또는 초대 코드를 직접 입력했을 때 **서로 1개씩** 적립되고, 초대한 사람 적립은 **평생 최대 5개**(`claim_referral` RPC와 같은 상한)입니다. 로그인 전·오프라인(미니앱)에서는 `localStorage` 기반 미리보기로 같은 5장 상한을 지킵니다.
 - Supabase 세션은 **도메인(origin)별로 저장**됩니다. 그래서 `bbsaju.com`에서 로그인한 계정을 `tarot.bbsaju.com`에서 처음 한 번 더 로그인해야 합니다(같은 카카오·Google 계정으로 1탭, 같은 계정·같은 별 잔액 그대로).
 - **오프라인/CDN 장애 시 폴백**: supabase-js CDN이 로드되지 않으면 로그인 UI만 조용히 물러나고, 타로 뽑기·리딩·기록·별 미리보기는 로컬에서 그대로 동작합니다(콘솔 경고 1줄만 남고 오류 없음).
-- 현재 990원 모드는 기존과 같은 **무료 미리보기** 상태이고, 별 **차감(사용) RPC는 아직 DB에 없어** 잔액 표시까지만 연동돼 있습니다. 다음 단계에서 `spend_ticket` 같은 SECURITY DEFINER RPC를 만든 뒤 `BBSajuAuth.client.rpc(...)`로 연결하면 됩니다.
+- **👑 대표자 전용 무제한 무료 프리패스** — 대표님 본인 계정(`hkp108260@gmail.com` · `bbsaju.help@gmail.com`)으로 로그인하면 별 잔액 확인·차감 없이 모든 덱(7종)·심층 풀이·추가 질문·빨간맛 팍폭을 무제한으로 볼 수 있습니다. 판단 근거는 오직 **실제 Supabase 로그인 세션**이며 `session.user.email`(소문자)이 허용 목록(`BBSajuAuth.OWNER_EMAILS`)에 있고 `email_confirmed_at`(또는 `confirmed_at`)이 있거나 OAuth 인증 세션(Google·Kakao — `app_metadata.provider`)일 때만 `BBSajuAuth.isOwner()`가 `true`가 됩니다. URL 파라미터(`?owner=1`)나 localStorage 플래그로는 절대 켜지지 않습니다. 대표자 세션에서는 계정 메뉴에 `👑 대표자 무료 · 무제한 프리패스`, 리딩 미리보기·퍼널·심층 분석 시트에 작은 `👑 대표자 무료` 문구만 표시되고, 로그아웃하면 즉시 사라집니다. 일반·비로그인 사용자 화면에는 어떤 대표자 문구도 노출되지 않습니다(기존 별 가격·미리보기 안내 그대로).
+- 현재 990원 모드는 기존과 같은 **무료 미리보기** 상태이고, 별 **차감(사용) RPC는 아직 DB에 없어** 잔액 표시까지만 연동돼 있습니다. 다음 단계에서 `spend_ticket` 같은 SECURITY DEFINER RPC를 만든 뒤 `BBSajuAuth.client.rpc(...)`로 연결하면 됩니다. (연결할 때도 대표자 세션은 `isOwnerAccount()` 게이트로 잔액 체크·차감을 건너뛰면 됩니다.)
 
 ## 배포 후 남은 설정 (나중에 Supabase / Kakao / Google 콘솔에서)
 
