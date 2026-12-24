@@ -3351,6 +3351,72 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
 @media (prefers-reduced-motion: reduce) {
   .syn-skel-line { animation: none; }
 }
+
+/* === 📸 결과 카드 공유 버튼 · 미리보기 모달 (2026-12-24) === */
+.share-row { flex-wrap: wrap; gap: 8px; }
+.share-card-btn {
+  border: 1.5px solid rgba(142, 107, 196, 0.34);
+  background: linear-gradient(135deg, #DDEBFF 0%, #E6DEFF 55%, #FFE4EF 100%);
+  color: #3B2B55;
+  font-weight: 800;
+  padding: 0 18px;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(112, 92, 180, 0.18);
+}
+.share-card-btn .scb-ico { font-size: 16px; line-height: 1; }
+.share-card-btn:active { transform: scale(0.97); }
+.share-card-btn.hot {
+  border-color: transparent;
+  background: linear-gradient(135deg, #7C74D8 0%, #A98CF0 58%, #E08FB8 100%);
+  color: #FFFFFF;
+  box-shadow: 0 7px 18px rgba(104, 88, 200, 0.28);
+}
+.share-card-btn.hot-berry {
+  border-color: transparent;
+  background: linear-gradient(135deg, #7A1D3C 0%, #B21E52 55%, #7A3CC8 100%);
+  color: #FFFFFF;
+  box-shadow: 0 7px 18px rgba(150, 30, 90, 0.30);
+}
+@media (max-width: 369px) {
+  .share-row { gap: 6px; }
+  .share-card-btn { padding: 0 14px; }
+}
+#shareCardModal { z-index: 82; }
+.share-card-modal { max-width: 430px; }
+.share-card-body { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
+.share-card-frame {
+  background: #F3F8FF;
+  border: 1px solid rgba(110, 130, 210, 0.18);
+  border-radius: 18px;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+}
+.share-card-frame img { display: block; width: auto; height: auto; max-width: 100%; max-height: 52vh; border-radius: 12px; }
+.share-card-privacy { margin: 0; font-size: 12px; line-height: 1.45; color: #7C86A8; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.share-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.share-card-act {
+  min-height: 46px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1.5px solid rgba(110, 130, 210, 0.22);
+  background: #FFFFFF;
+  color: #2E2A55;
+  padding: 0 10px;
+}
+.share-card-act:active { transform: scale(0.97); }
+.share-card-act.save {
+  border-color: transparent;
+  background: linear-gradient(135deg, #9CC5FF 0%, #B4A4F4 100%);
+  color: #232A4D;
+  box-shadow: 0 6px 16px rgba(104, 120, 210, 0.24);
+}
+.share-card-act.share { border-color: rgba(110, 90, 190, 0.28); color: #544A9A; background: #F6F3FF; }
+.share-card-act.close { width: 100%; background: transparent; color: #6F6A90; border-color: rgba(110, 130, 210, 0.20); }
+
 </style>
 
 </head>
@@ -3678,6 +3744,25 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
         <button class="spicy-notice-btn ghost" id="spicyNoticeCancel" type="button" data-i18n="spicyNoticeCancel">돌아가기</button>
         <button class="spicy-notice-btn ok" id="spicyNoticeOk" type="button" data-i18n="spicyNoticeOk">확인하고 계속 보기</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 📸 결과 카드 미리보기 · PNG 저장 · 공유 -->
+<div class="legal-backdrop" id="shareCardModal" role="dialog" aria-modal="true" aria-labelledby="shareCardTitle">
+  <div class="legal-modal share-card-modal">
+    <div class="legal-head">
+      <h2 id="shareCardTitle">📸 결과 카드</h2>
+      <button class="legal-close" id="shareCardCloseX" type="button" aria-label="닫기">×</button>
+    </div>
+    <div class="legal-body share-card-body">
+      <div class="share-card-frame"><img id="shareCardImg" alt="별별타로 결과 카드 미리보기" /></div>
+      <p class="share-card-privacy" id="shareCardPrivacy">질문·생년월일 없이 카드와 핵심만 담았어요.</p>
+      <div class="share-card-actions">
+        <button class="share-card-act save" id="shareCardSaveBtn" type="button">이미지 저장</button>
+        <button class="share-card-act share" id="shareCardShareBtn" type="button">공유하기</button>
+      </div>
+      <button class="share-card-act close" id="shareCardCloseBtn" type="button">닫기</button>
     </div>
   </div>
 </div>
@@ -5375,6 +5460,9 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
       html += `<div class="share-row"><button class="share-btn" id="shareResultBtn" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8.5 7.5L12 4l3.5 3.5"/><path d="M5.5 13v5.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V13"/></svg>
         <span class="share-label">${t.shareLabel}</span>
+      </button><button class="share-btn share-card-btn${cfg.count === 3 ? (mode === "spicy" ? " hot hot-berry" : " hot") : ""}" id="shareCardBtn" type="button">
+        <span class="scb-ico" aria-hidden="true">📸</span>
+        <span class="card-label">${scT().btn}</span>
       </button></div>`;
     }
     wrap.innerHTML = html;
@@ -7076,6 +7164,647 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
     vaultInstallAccountBtn();
   }
 
+  /* ============================================================
+     📸 결과 카드 (PNG 1080×1350) — 순수 Canvas 생성 · 미리보기 · 저장 · 공유
+     · 질문·생년월일 없이 카드 3장과 핵심만 담는다.
+     · 서버·외부 라이브러리 없이 클라이언트에서만 생성 (CORS 0)
+     ============================================================ */
+  const SC_UI = {
+    ko: {
+      brand: "별별타로", domain: "tarot.bbsaju.com", btn: "결과 카드", cardTag: "결과 카드",
+      modalTitle: "📸 결과 카드", privacy: "질문·생년월일 없이 카드와 핵심만 담았어요.",
+      save: "이미지 저장", share: "공유하기", close: "닫기", imgAlt: "별별타로 결과 카드 미리보기",
+      toastSaved: "이미지로 저장했어요!", toastFallback: "이 기기에서는 바로 공유가 어려워 이미지로 저장했어요. 카톡·인스타에 올려 보세요!",
+      toastFail: "카드를 만들지 못했어요. 잠시 후 다시 시도해 주세요",
+      tarotDeckName: "정통 타로 78장", takeawayLabel: "한 줄 핵심",
+      special: { temp: "끌림 온도", power: "주도권 밸런스", flag: "레드플래그" },
+      privacyFoot: "질문·개인정보 없이 결과만 담은 공유 카드",
+      caption: "{brand} · {topic} — {headline}"
+    },
+    en: {
+      brand: "Byeolbyeol Tarot", domain: "tarot.bbsaju.com", btn: "Result card", cardTag: "Result Card",
+      modalTitle: "📸 Result Card", privacy: "Only the cards and key takeaway — no question or birth info.",
+      save: "Save image", share: "Share", close: "Close", imgAlt: "Byeolbyeol Tarot result card preview",
+      toastSaved: "Saved as an image!", toastFallback: "Sharing isn't available here, so the image was saved instead. Post it on Stories or KakaoTalk!",
+      toastFail: "Couldn't create the card. Please try again in a moment",
+      tarotDeckName: "78-Card Tarot", takeawayLabel: "One-line takeaway",
+      special: { temp: "Spark Temp", power: "Power Balance", flag: "Red Flag" },
+      privacyFoot: "Result card — no question or personal info included",
+      caption: "{brand} · {topic} — {headline}"
+    },
+    ja: {
+      brand: "星々タロット", domain: "tarot.bbsaju.com", btn: "結果カード", cardTag: "結果カード",
+      modalTitle: "📸 結果カード", privacy: "質問・生年月日などは含まず、カードと要点だけをまとめました。",
+      save: "画像を保存", share: "シェア", close: "閉じる", imgAlt: "星々タロット 結果カードのプレビュー",
+      toastSaved: "画像として保存しました！", toastFallback: "この端末では直接シェアできないため画像として保存しました。ストーリーズやLINEに載せてみてください！",
+      toastFail: "カードを作成できませんでした。少ししてからもう一度お試しください",
+      tarotDeckName: "正統タロット78枚", takeawayLabel: "ひとことで要点",
+      special: { temp: "惹かれ温度", power: "主導権バランス", flag: "レッドフラッグ" },
+      privacyFoot: "質問・個人情報なしの結果シェアカード",
+      caption: "{brand} · {topic} — {headline}"
+    },
+    zh: {
+      brand: "星辰塔羅", domain: "tarot.bbsaju.com", btn: "結果卡片", cardTag: "結果卡片",
+      modalTitle: "📸 結果卡片", privacy: "不包含問題、出生日期等資訊，只放入牌面與重點。",
+      save: "儲存圖片", share: "分享", close: "關閉", imgAlt: "星辰塔羅 結果卡片預覽",
+      toastSaved: "已儲存為圖片！", toastFallback: "此裝置無法直接分享，已改為儲存圖片。快發到限時動態或 LINE 吧！",
+      toastFail: "無法產生卡片，請稍後再試",
+      tarotDeckName: "正統塔羅78張", takeawayLabel: "一句話重點",
+      special: { temp: "吸引力溫度", power: "主導權平衡", flag: "紅旗警訊" },
+      privacyFoot: "不含問題與個人資訊的結果分享卡片",
+      caption: "{brand} · {topic} — {headline}"
+    }
+  };
+  function scT() { return SC_UI[curLang] || SC_UI.ko; }
+
+  const SC_DISPLAY_FONT = 'Jua, Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  const SC_BODY_FONT = 'Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  const SC_EMOJI_FONT = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+
+  function scSafe(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
+  function scDateStamp() {
+    const d = new Date();
+    return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+  }
+  function scSetFont(ctx, size, weight, fam) {
+    const stack = fam === "display" ? SC_DISPLAY_FONT : fam === "emoji" ? SC_EMOJI_FONT : SC_BODY_FONT;
+    ctx.font = (weight || 700) + " " + Math.round(size) + "px " + stack;
+  }
+  function scRoundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+  function scTruncate(ctx, text, maxW) {
+    const s = String(text == null ? "" : text);
+    if (ctx.measureText(s).width <= maxW) return s;
+    let lo = 1, hi = s.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (ctx.measureText(s.slice(0, mid) + "…").width <= maxW) lo = mid; else hi = mid - 1;
+    }
+    return s.slice(0, lo).trimEnd() + "…";
+  }
+  function scFitText(ctx, text, maxW, startSize, minSize, weight, fam) {
+    let size = startSize;
+    const t = String(text == null ? "" : text);
+    scSetFont(ctx, size, weight, fam);
+    while (size > minSize && ctx.measureText(t).width > maxW) { size -= 2; scSetFont(ctx, size, weight, fam); }
+    return { size: size, text: scTruncate(ctx, t, maxW) };
+  }
+  function scWrap(ctx, text, maxW, maxLines) {
+    const raw = String(text == null ? "" : text).replace(/\r/g, "").trim();
+    if (!raw) return [];
+    const paragraphs = raw.split(/\n+/);
+    const lines = [];
+    for (let p = 0; p < paragraphs.length; p++) {
+      const words = paragraphs[p].split(/\s+/).filter(Boolean);
+      let cur = "";
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        const test = cur ? cur + " " + w : w;
+        if (ctx.measureText(test).width <= maxW) { cur = test; continue; }
+        if (cur) { lines.push(cur); cur = ""; }
+        let piece = w;
+        while (piece && ctx.measureText(piece).width > maxW) {
+          let lo = 1, hi = piece.length;
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            if (ctx.measureText(piece.slice(0, mid)).width <= maxW) lo = mid; else hi = mid - 1;
+          }
+          lines.push(piece.slice(0, lo)); piece = piece.slice(lo);
+        }
+        cur = piece;
+      }
+      if (cur) lines.push(cur);
+    }
+    if (lines.length > maxLines) {
+      const out = lines.slice(0, maxLines);
+      let last = out[maxLines - 1];
+      while (last.length > 1 && ctx.measureText(last + "…").width > maxW) last = last.slice(0, -1);
+      out[maxLines - 1] = last.trimEnd() + "…";
+      return out;
+    }
+    return lines;
+  }
+  function scDrawLines(ctx, lines, x, y, lineH, align) {
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = align || "left";
+    for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x, y + i * lineH);
+  }
+  function scPill(ctx, text, x, y, h, opts) {
+    opts = opts || {};
+    const padX = opts.padX != null ? opts.padX : 22;
+    const maxW = opts.maxW || 700;
+    const ft = scFitText(ctx, text, maxW - padX * 2, opts.size || 26, opts.minSize || 18, opts.weight || 700, opts.fam || "body");
+    const tw = ctx.measureText(ft.text).width;
+    const w = Math.min(maxW, tw + padX * 2);
+    scRoundRect(ctx, x, y, w, h, h / 2);
+    ctx.fillStyle = opts.bg || "#EEF3FF"; ctx.fill();
+    if (opts.border) { ctx.strokeStyle = opts.border; ctx.lineWidth = opts.lw || 2; ctx.stroke(); }
+    ctx.fillStyle = opts.color || "#5E5A9A";
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(ft.text, x + (w - tw) / 2, y + h / 2 + 1);
+    return w;
+  }
+  function scSpark(ctx, cx, cy, r, color, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha == null ? 0.7 : alpha; ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const ang = (Math.PI / 4) * i;
+      const rad = i % 2 === 0 ? r : r * 0.32;
+      const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function scBackground(ctx, W, H, stops, blobs, dotColor) {
+    const g = ctx.createLinearGradient(0, 0, W * 0.25, H);
+    stops.forEach(function (s) { g.addColorStop(s[0], s[1]); });
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    blobs.forEach(function (b) {
+      const rg = ctx.createRadialGradient(b[0], b[1], 0, b[0], b[1], b[2]);
+      rg.addColorStop(0, b[3]); rg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    });
+    if (dotColor) {
+      for (let i = 0; i < 46; i++) {
+        const px = (i * 197 + 83) % W, py = (i * 331 + 47) % H;
+        const r = 2 + (i % 3);
+        ctx.globalAlpha = 0.22 + ((i * 7) % 5) * 0.07;
+        ctx.fillStyle = dotColor;
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function scCanvasToBlob(canvas, cb) {
+    if (canvas.toBlob) { canvas.toBlob(cb, "image/png"); return; }
+    try {
+      const b64 = canvas.toDataURL("image/png").split(",")[1];
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      cb(new Blob([arr], { type: "image/png" }));
+    } catch (e) { cb(null); }
+  }
+
+  /* ---- 데이터 수집 (현재 뽑은 카드 + 결과 요약만 · 질문/개인정보 없음) ---- */
+  function scBuildTarotCardData() {
+    const t = T();
+    const ui = scT();
+    const cfg = MODES[mode];
+    if (!cfg || picked.length !== cfg.count) return null;
+    const lm = t.modes[mode] || { label: mode, positions: [] };
+    const sp = specialDeckT();
+    const deckName = sp ? (sp.deckShort || sp.badgeTitle || "") : ui.tarotDeckName;
+    const topic = lm.label || mode;
+    const D = {
+      kind: mode, brand: ui.brand, domain: ui.domain, topic: topic, deckName: deckName,
+      badge: ui.brand + " · " + topic + " · " + deckName, cardTag: ui.cardTag,
+      isThree: cfg.count === 3, cards: [], headline: "", sub: "",
+      special: null, verdict: "", takeawayLabel: ui.takeawayLabel
+    };
+    D.cards = picked.map(function (idx, i) {
+      const d = deck[idx];
+      if (!d) return null;
+      const c = cardOf(d.ki);
+      const isSpecialCard = !!c.isDeckCard;
+      const kw = isSpecialCard ? c.upKw : (d.rev ? c.revKw : c.upKw);
+      return {
+        pos: (lm.positions && lm.positions[i]) || fmt(t.cardPosFmt, { n: i + 1 }),
+        name: c.name || "", sym: c.sym || "✦", kw: kw || "",
+        rev: !isSpecialCard && !!d.rev,
+        dir: isSpecialCard ? "" : (d.rev ? t.dirRev : t.dirUp)
+      };
+    });
+    if (D.cards.some(function (x) { return !x; })) return null;
+
+    if (mode === "yesno") {
+      const d = deck[picked[0]];
+      const v = verdictOf(d.ki, d.rev);
+      D.verdict = v;
+      D.headline = String(v).toUpperCase() + " · " + (t.ynLine[v] || "");
+      D.sub = t.ynReason[v] || "";
+    } else if (cfg.count === 3) {
+      const sy = buildSynthesis();
+      if (sy) {
+        if (mode === "spicy") {
+          const vr = spicyReality(sy);
+          const sitInfo = (t.spicySit || {})[vr.sit] || {};
+          D.headline = vr.verdict || sy.head.title || "";
+          D.sub = sy.head.sub || "";
+          D.special = {
+            tempLabel: ui.special.temp, tempValue: fmt(t.spicyTempFmt, { lo: vr.lo, hi: vr.hi }),
+            powerLabel: ui.special.power,
+            powerValue: (t.spicyPowerMe || "") + " " + vr.me + "%",
+            powerSub: (t.spicyPowerThem || "") + " " + vr.them + "%",
+            flagLabel: ui.special.flag, flagValue: fmt(t.spicyPctFmt, { n: vr.flag }),
+            flagWord: vr.flagTier === "red" ? t.spicyFlagRed : vr.flagTier === "yellow" ? t.spicyFlagYellow : t.spicyFlagGreen,
+            flagTier: vr.flagTier || "yellow",
+            sitLabel: sitInfo.full || ""
+          };
+        } else {
+          D.headline = sy.head.title || "";
+          D.sub = sy.head.sub || "";
+        }
+      }
+    } else {
+      const d = deck[picked[0]];
+      const c = cardOf(d.ki);
+      const txt = d.rev ? c.revTxt : c.upTxt;
+      let e1 = "";
+      try { e1 = splitCardSentences(txt).e1 || ""; } catch (e) { e1 = txt || ""; }
+      D.headline = e1 || (d.rev ? c.revKw : c.upKw) || "";
+      D.sub = (d.rev ? c.revKw : c.upKw) || "";
+    }
+    if (!D.headline) D.headline = D.topic;
+    return D;
+  }
+
+  /* ---- Canvas 렌더 (1080×1350) ---- */
+  function scDrawTarotCard(D, ui) {
+    const W = 1080, H = 1350;
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    const spicy = D.kind === "spicy";
+    const accent = spicy ? "#B21E52" : "#5B54C4";
+    const accent2 = spicy ? "#7A3CC8" : "#7C74D8";
+    const ink = spicy ? "#4A1B34" : "#2E2A55";
+    const subInk = spicy ? "#8A4058" : "#5E6A8E";
+    const softInk = spicy ? "#A0708A" : "#7C86A8";
+    const lineCol = spicy ? "rgba(178,30,82,0.18)" : "rgba(110,130,210,0.22)";
+
+    if (spicy) {
+      scBackground(ctx, W, H,
+        [[0, "#FFF1F6"], [0.5, "#F2E8FF"], [1, "#FFE9EE"]],
+        [[870, 130, 430, "rgba(255,180,210,0.52)"], [145, 1170, 470, "rgba(205,185,255,0.55)"], [990, 960, 390, "rgba(255,170,190,0.42)"]],
+        "#D98CB0");
+      [[92, 150, 16, "#E078A5", 0.55], [1002, 246, 12, "#B584E0", 0.5], [118, 1216, 12, "#E078A5", 0.45], [994, 1178, 18, "#B584E0", 0.4], [66, 670, 10, "#E078A5", 0.4]].forEach(function (a) { scSpark(ctx, a[0], a[1], a[2], a[3], a[4]); });
+    } else {
+      scBackground(ctx, W, H,
+        [[0, "#F3F8FF"], [0.5, "#EDE8FF"], [1, "#E6F2FF"]],
+        [[870, 130, 430, "rgba(170,205,255,0.55)"], [145, 1170, 470, "rgba(200,185,255,0.55)"], [985, 960, 390, "rgba(170,220,255,0.45)"]],
+        "#9FB4E8");
+      [[92, 150, 16, "#8FB4EE", 0.55], [1002, 246, 12, "#B49AE8", 0.5], [118, 1216, 12, "#8FB4EE", 0.45], [994, 1178, 18, "#B49AE8", 0.4], [66, 670, 10, "#8FB4EE", 0.4]].forEach(function (a) { scSpark(ctx, a[0], a[1], a[2], a[3], a[4]); });
+    }
+
+    const CX = 60, CY = 56, CW = W - 120, CH = H - 112, R = 72;
+    ctx.save();
+    ctx.shadowColor = spicy ? "rgba(150,70,110,0.22)" : "rgba(90,110,180,0.22)"; ctx.shadowBlur = 46; ctx.shadowOffsetY = 20;
+    scRoundRect(ctx, CX, CY, CW, CH, R); ctx.fillStyle = "#FFFFFF"; ctx.fill();
+    ctx.restore();
+    scRoundRect(ctx, CX + 10, CY + 10, CW - 20, CH - 20, R - 10);
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 2.5; ctx.stroke();
+
+    const PX = 130, PW = 820;
+
+    // Top badge + card tag
+    scPill(ctx, D.badge, PX - 12, 112, 56, { size: 25, maxW: 604, bg: spicy ? "#FFE9F1" : "#EAF2FF", border: spicy ? "rgba(178,30,82,0.30)" : "rgba(110,130,210,0.34)", color: spicy ? "#8A1F45" : "#4A4A9A", padX: 24 });
+    if (!spicy) {
+      (function () {
+        const ft = scFitText(ctx, D.cardTag, 150, 20, 16, 700, "body");
+        const tw = ctx.measureText(ft.text).width;
+        const w = tw + 40, x = PX + PW - w;
+        scRoundRect(ctx, x, 112, w, 56, 28); ctx.fillStyle = "#FFFFFF"; ctx.fill();
+        ctx.strokeStyle = "rgba(110,130,210,0.28)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = accent; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        ctx.fillText(ft.text, x + 20, 141);
+      })();
+    } else if (D.special) {
+      (function () {
+        const tier = D.special.flagTier;
+        const tc = tier === "red" ? { bc: "#B21E38" } : tier === "green" ? { bc: "#26784E" } : { bc: "#8A6415" };
+        ctx.save();
+        ctx.translate(PX + PW - 70, 144); ctx.rotate(-0.11);
+        scRoundRect(ctx, -104, -32, 208, 64, 14);
+        ctx.fillStyle = "rgba(255,255,255,0.80)"; ctx.fill();
+        ctx.strokeStyle = tc.bc; ctx.lineWidth = 4; ctx.stroke();
+        scRoundRect(ctx, -95, -23, 190, 46, 9);
+        ctx.strokeStyle = tc.bc; ctx.lineWidth = 1.6; ctx.stroke();
+        const ft = scFitText(ctx, D.special.flagWord + " " + D.special.flagValue, 174, 21, 14, 800, "display");
+        ctx.fillStyle = tc.bc; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(ft.text, 0, 1);
+        ctx.restore();
+      })();
+    }
+
+    // Topic title
+    (function () {
+      const ft = scFitText(ctx, D.topic, PW, 58, 34, 800, "display");
+      scSetFont(ctx, ft.size, 800, "display");
+      ctx.fillStyle = ink; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillText(ft.text, PX, 232);
+    })();
+
+    // Card mini-tiles
+    const tileStyles = spicy
+      ? [["#FFEAF1", "#FFD9E6"], ["#F5E9FF", "#E8D9FF"], ["#FFE6EC", "#FFD4DE"]]
+      : [["#EAF3FF", "#DCE9FF"], ["#EFEAFF", "#E2DBFF"], ["#FCEBFF", "#F2E0FF"]];
+    const tileBorder = spicy ? "rgba(178,30,82,0.20)" : "rgba(110,130,210,0.22)";
+    function drawTile(card, i, x, y, w, h, oneCard) {
+      const g = ctx.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, tileStyles[i % 3][0]); g.addColorStop(1, tileStyles[i % 3][1]);
+      scRoundRect(ctx, x, y, w, h, 28); ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = tileBorder; ctx.lineWidth = 2.5; ctx.stroke();
+
+      // number circle
+      const nr = oneCard ? 22 : 19;
+      const ncx = x + (oneCard ? 34 : 28), ncy = y + (oneCard ? 38 : 34);
+      const ng = ctx.createLinearGradient(ncx - nr, ncy - nr, ncx + nr, ncy + nr);
+      ng.addColorStop(0, accent); ng.addColorStop(1, accent2);
+      ctx.beginPath(); ctx.arc(ncx, ncy, nr, 0, Math.PI * 2); ctx.fillStyle = ng; ctx.fill();
+      scSetFont(ctx, oneCard ? 23 : 20, 800, "display"); ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(i + 1), ncx, ncy + 1);
+
+      // position
+      const posX = ncx + nr + 10;
+      const posFt = scFitText(ctx, card.pos, x + w - 18 - posX, oneCard ? 20 : 18, 13, 700, "body");
+      scSetFont(ctx, posFt.size, 700, "body"); ctx.fillStyle = subInk; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(posFt.text, posX, ncy + 1);
+
+      // symbol
+      scSetFont(ctx, oneCard ? 86 : 62, 400, "emoji");
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = ink;
+      ctx.fillText(card.sym, x + w / 2, y + (oneCard ? 168 : 126));
+
+      // name
+      const nf = scFitText(ctx, card.name, w - 30, oneCard ? 40 : 31, 20, 800, "display");
+      scSetFont(ctx, nf.size, 800, "display"); ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.fillText(nf.text, x + w / 2, y + (oneCard ? 262 : 212));
+
+      // keyword
+      scSetFont(ctx, oneCard ? 25 : 20, 600, "body"); ctx.fillStyle = subInk;
+      const kwLines = scWrap(ctx, card.kw, w - 36, oneCard ? 3 : 2);
+      scDrawLines(ctx, kwLines, x + w / 2, y + (oneCard ? 316 : 252), oneCard ? 34 : 27, "center");
+
+      // bottom direction / reversed pill
+      const dirTxt = card.rev ? card.dir : (card.dir || "");
+      if (dirTxt) {
+        scSetFont(ctx, oneCard ? 20 : 17, 700, "body");
+        const dw = ctx.measureText(dirTxt).width + 26;
+        const py = y + h - (oneCard ? 50 : 42);
+        scRoundRect(ctx, x + w / 2 - dw / 2, py, dw, oneCard ? 34 : 28, oneCard ? 17 : 14);
+        ctx.fillStyle = card.rev ? "#FFE0E6" : "rgba(255,255,255,0.72)"; ctx.fill();
+        if (card.rev) { ctx.strokeStyle = "rgba(178,30,82,0.30)"; ctx.lineWidth = 1.5; ctx.stroke(); }
+        ctx.fillStyle = card.rev ? "#B21E38" : subInk; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(dirTxt, x + w / 2, py + (oneCard ? 18 : 15));
+      }
+    }
+
+    let tilesBottom = 0;
+    if (D.isThree) {
+      const ty = 270, th = 334, gap = 16;
+      const tw = (PW - gap * 2) / 3;
+      D.cards.forEach(function (card, i) { drawTile(card, i, PX + i * (tw + gap), ty, tw, th, false); });
+      tilesBottom = ty + th; // 604
+    } else {
+      const tw = 390, th = 436;
+      const tx = (W - tw) / 2, ty = 282;
+      drawTile(D.cards[0], 0, tx, ty, tw, th, true);
+      tilesBottom = ty + th; // 718
+    }
+
+    // YES / NO verdict stamp on tile corner
+    if (D.verdict) {
+      const vCol = D.verdict === "yes" ? { bg: "#E7F7EE", bd: "#26784E", tx: "#26784E" } : D.verdict === "no" ? { bg: "#FFE8EC", bd: "#B21E38", tx: "#B21E38" } : { bg: "#FFF5D6", bd: "#8A6415", tx: "#8A6415" };
+      const label = String(D.verdict).toUpperCase();
+      ctx.save();
+      ctx.translate(W - 210, 360); ctx.rotate(-0.13);
+      scRoundRect(ctx, -92, -34, 184, 68, 18);
+      ctx.fillStyle = vCol.bg; ctx.fill();
+      ctx.strokeStyle = vCol.bd; ctx.lineWidth = 4; ctx.stroke();
+      scSetFont(ctx, 32, 800, "display"); ctx.fillStyle = vCol.tx; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(label, 0, 1);
+      ctx.restore();
+    }
+
+    // Spicy special stats + red flag stamp
+    let takePanelY = 0, takePanelH = 0;
+    if (D.special) {
+      const spY = 626, spH = 164, gap = 16;
+      const bw = (PW - gap * 2) / 3;
+      const tierCol = function (tier) {
+        if (tier === "red") return { bg: "#FFE9EC", bd: "rgba(194,37,92,0.38)", lc: "#B21E38", vc: "#B21E52", bc: "#B21E38" };
+        if (tier === "green") return { bg: "#EAF8F0", bd: "rgba(38,120,78,0.34)", lc: "#26784E", vc: "#26784E", bc: "#26784E" };
+        return { bg: "#FFF5D6", bd: "rgba(180,140,30,0.38)", lc: "#8A6415", vc: "#8A6415", bc: "#8A6415" };
+      };
+      const boxes = [
+        { label: D.special.tempLabel, value: D.special.tempValue, bg: "#FFF2F7", bd: "rgba(178,30,82,0.22)", lc: "#9A3A5E", vc: "#B21E52" },
+        { label: D.special.powerLabel, value: D.special.powerValue, sub: D.special.powerSub, bg: "#F5F1FF", bd: "rgba(122,60,200,0.24)", lc: "#5E3AA0", vc: "#5B2FA8" },
+        { label: D.special.flagLabel, value: D.special.flagValue, badge: D.special.flagWord, tier: D.special.flagTier }
+      ];
+      boxes.forEach(function (b, i) {
+        const x = PX + i * (bw + gap);
+        const tc = b.tier ? tierCol(b.tier) : null;
+        scRoundRect(ctx, x, spY, bw, spH, 26);
+        ctx.fillStyle = tc ? tc.bg : b.bg; ctx.fill();
+        ctx.strokeStyle = tc ? tc.bd : b.bd; ctx.lineWidth = 2; ctx.stroke();
+        scSetFont(ctx, 20, 700, "body"); ctx.fillStyle = tc ? tc.lc : b.lc;
+        ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+        ctx.fillText(scTruncate(ctx, b.label, bw - 40), x + 20, spY + 36);
+        const ft = scFitText(ctx, b.value, bw - 40, 30, 17, 800, "display");
+        scSetFont(ctx, ft.size, 800, "display"); ctx.fillStyle = tc ? tc.vc : b.vc;
+        ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+        ctx.fillText(ft.text, x + 20, spY + 84);
+        if (b.sub) {
+          const sf = scFitText(ctx, b.sub, bw - 40, 19, 14, 700, "body");
+          scSetFont(ctx, sf.size, 700, "body"); ctx.fillStyle = b.lc; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+          ctx.fillText(sf.text, x + 20, spY + 118);
+        }
+        if (b.badge) {
+          const bt = scFitText(ctx, b.badge, bw - 40, 18, 14, 800, "body");
+          const btW = ctx.measureText(bt.text).width;
+          const pillW = Math.min(bw - 32, btW + 24);
+          scRoundRect(ctx, x + 20, spY + 106, pillW, 34, 17);
+          ctx.fillStyle = "#FFFFFF"; ctx.fill();
+          ctx.strokeStyle = tc ? tc.bc : b.bd; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = tc ? tc.bc : b.lc;
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(bt.text, x + 20 + pillW / 2, spY + 124);
+        }
+      });
+      takePanelY = 800; takePanelH = 304;
+    } else {
+      takePanelY = D.isThree ? 664 : 764;
+      takePanelH = D.isThree ? 316 : 300;
+    }
+
+    // Takeaway panel
+    (function () {
+      const px = PX, py = takePanelY, pw = PW, ph = takePanelH;
+      scRoundRect(ctx, px, py, pw, ph, 30);
+      ctx.fillStyle = spicy ? "#FFF6FA" : "#F7F9FF"; ctx.fill();
+      ctx.strokeStyle = spicy ? "rgba(178,30,82,0.18)" : "rgba(110,130,210,0.20)"; ctx.lineWidth = 2; ctx.stroke();
+
+      // label pill
+      const lab = D.takeawayLabel || "";
+      scSetFont(ctx, 21, 800, "body");
+      const lw = ctx.measureText(lab).width + 36;
+      scRoundRect(ctx, px + 28, py + 22, lw, 40, 20);
+      const lg = ctx.createLinearGradient(px + 28, py + 22, px + 28 + lw, py + 62);
+      lg.addColorStop(0, accent); lg.addColorStop(1, accent2);
+      ctx.fillStyle = lg; ctx.fill();
+      ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(lab, px + 28 + lw / 2, py + 43);
+
+      const ix = px + 34, iw = pw - 68;
+      const hSize = spicy ? 34 : (D.isThree ? 42 : 38);
+      const hLine = spicy ? 47 : (D.isThree ? 54 : 50);
+      scSetFont(ctx, hSize, 800, "body"); ctx.fillStyle = ink;
+      const hl = scWrap(ctx, D.headline, iw, 2);
+      const hy = py + 108;
+      scDrawLines(ctx, hl, ix, hy, hLine, "left");
+      const afterH = hy + (hl.length - 1) * hLine + 26;
+      if (D.sub) {
+        const sSize = spicy ? 24 : (D.isThree ? 27 : 25);
+        const sLine = spicy ? 34 : (D.isThree ? 38 : 35);
+        const maxSubLines = Math.max(1, Math.floor((py + ph - 26 - afterH) / sLine));
+        scSetFont(ctx, sSize, 600, "body"); ctx.fillStyle = subInk;
+        const sl = scWrap(ctx, D.sub, iw, Math.min(3, maxSubLines));
+        scDrawLines(ctx, sl, ix, afterH + sSize, sLine, "left");
+      }
+      if (D.special && D.special.sitLabel) {
+        scSetFont(ctx, 19, 700, "body");
+        const st = D.special.sitLabel;
+        const sw = ctx.measureText(st).width + 28;
+        const bx = px + pw - sw - 28, by = py + 24;
+        scRoundRect(ctx, bx, by, sw, 36, 18); ctx.fillStyle = "#FFFFFF"; ctx.fill();
+        ctx.strokeStyle = "rgba(178,30,82,0.26)"; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = "#B21E52"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(scTruncate(ctx, st, sw - 20), bx + sw / 2, by + 19);
+      }
+    })();
+
+    // Footer
+    ctx.beginPath(); ctx.moveTo(PX, 1128); ctx.lineTo(PX + PW, 1128);
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 2; ctx.stroke();
+    scSetFont(ctx, 29, 800, "display"); ctx.fillStyle = ink; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(D.brand, PX, 1180);
+    scSetFont(ctx, 29, 800, "body"); ctx.fillStyle = accent; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(D.domain, PX + PW, 1180);
+    scSetFont(ctx, 20, 600, "body"); ctx.fillStyle = softInk; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(scTruncate(ctx, ui.privacyFoot, PW), W / 2, 1222);
+
+    return canvas;
+  }
+
+  /* ---- 미리보기 모달 · 저장 · 공유 ---- */
+  let scState = { blob: null, url: "", data: null, fileName: "" };
+  function scCaption(D) {
+    const ui = scT();
+    const head = String(D.headline || "").length > 120 ? String(D.headline).slice(0, 118) + "…" : String(D.headline || "");
+    return fmt(ui.caption, { brand: D.brand, topic: D.topic, headline: head }) + "\n" + ui.domain;
+  }
+  function scFileName() {
+    return "bbtarot-result-" + scDateStamp() + ".png";
+  }
+  function scSyncModalLang() {
+    const ui = scT();
+    const set = function (id, val) { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set("shareCardTitle", ui.modalTitle);
+    set("shareCardPrivacy", ui.privacy);
+    set("shareCardSaveBtn", ui.save);
+    set("shareCardShareBtn", ui.share);
+    set("shareCardCloseBtn", ui.close);
+    const x = document.getElementById("shareCardCloseX"); if (x) x.setAttribute("aria-label", ui.close);
+    const img = document.getElementById("shareCardImg"); if (img) img.alt = ui.imgAlt;
+    const btn = document.getElementById("shareCardBtn");
+    if (btn) {
+      const lab = btn.querySelector(".card-label");
+      if (lab) lab.textContent = ui.btn;
+      btn.setAttribute("aria-label", ui.btn);
+    }
+  }
+  function scCloseCardModal() {
+    const m = document.getElementById("shareCardModal");
+    if (m) m.classList.remove("open");
+  }
+  function scDownloadCard(silent) {
+    if (!scState.blob || !scState.url) return false;
+    const ui = scT();
+    try {
+      const a = document.createElement("a");
+      a.href = scState.url;
+      a.download = scState.fileName || scFileName();
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { a.remove(); } catch (e) {} }, 1500);
+      if (!silent) showToast(ui.toastSaved);
+      return true;
+    } catch (e) { showToast(ui.toastFail); return false; }
+  }
+  async function scShareCard() {
+    if (!scState.blob) return;
+    const ui = scT();
+    const fileName = scState.fileName || scFileName();
+    const caption = scCaption(scState.data);
+    let file = null;
+    try { file = new File([scState.blob], fileName, { type: "image/png" }); } catch (e) { file = null; }
+    if (file && typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      let can = true;
+      try { if (typeof navigator.canShare === "function") can = navigator.canShare({ files: [file] }); } catch (e) { can = false; }
+      if (can) {
+        try {
+          await navigator.share({ files: [file], title: ui.brand + " · " + scState.data.topic, text: caption });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+    }
+    scDownloadCard(true);
+    showToast(ui.toastFallback);
+  }
+  function scOpenCard() {
+    const ui = scT();
+    let D = null, canvas = null;
+    try { D = scBuildTarotCardData(); if (D) canvas = scDrawTarotCard(D, ui); } catch (e) { D = null; canvas = null; }
+    if (!D || !canvas) { showToast(ui.toastFail); return; }
+    scCanvasToBlob(canvas, function (blob) {
+      if (!blob) { showToast(ui.toastFail); return; }
+      if (scState.url) { try { URL.revokeObjectURL(scState.url); } catch (e) {} }
+      let url = "";
+      try { url = URL.createObjectURL(blob); } catch (e) { url = ""; }
+      if (!url) { showToast(ui.toastFail); return; }
+      scState = { blob: blob, url: url, data: D, fileName: scFileName() };
+      const img = document.getElementById("shareCardImg");
+      if (img) { img.src = url; img.alt = ui.imgAlt; }
+      scSyncModalLang();
+      const modal = document.getElementById("shareCardModal");
+      if (modal) modal.classList.add("open");
+    });
+  }
+  function scInitShareCard() {
+    document.addEventListener("click", function (e) {
+      if (!e.target || !e.target.closest) return;
+      if (e.target.closest("#shareCardBtn")) {
+        e.preventDefault();
+        scOpenCard();
+        return;
+      }
+      if (e.target.closest("#shareCardSaveBtn")) { e.preventDefault(); scDownloadCard(false); return; }
+      if (e.target.closest("#shareCardShareBtn")) { e.preventDefault(); scShareCard(); return; }
+      if (e.target.closest("#shareCardCloseBtn") || e.target.closest("#shareCardCloseX")) { e.preventDefault(); scCloseCardModal(); return; }
+      const modal = document.getElementById("shareCardModal");
+      if (modal && e.target === modal) scCloseCardModal();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      const m = document.getElementById("shareCardModal");
+      if (m && m.classList.contains("open")) scCloseCardModal();
+    });
+  }
+
   function applyLang(lang) {
     curLang = I18N[lang] ? lang : "ko";
     const t = I18N[curLang];
@@ -7124,6 +7853,7 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
     if (upBack) upBack.textContent = upT().ui.back;
     if (upsSheetEl() && upsSheetEl().classList.contains("open")) upsOpenSheet(upsOpen.tier, upsOpen.topic, { history: false });
     try { vaultOnLangChange(); } catch (e) {}
+    try { scSyncModalLang(); } catch (e) {}
   }
 
   /* ============================================================
@@ -7249,6 +7979,7 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
      시작
      ============================================================ */
   nyLocalizeDicts([I18N, UPSELL]);
+  scInitShareCard();
   applyLang(curLang);
   buildDeck();
   initReferral();
