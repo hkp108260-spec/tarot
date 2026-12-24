@@ -3428,7 +3428,8 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
 .card-front.has-rws:not(.rws-fail) > .cf-num,
 .card-front.has-rws:not(.rws-fail) > .cf-sym,
 .card-front.has-rws:not(.rws-fail) > .cf-name,
-.card-front.has-rws:not(.rws-fail) > .cf-dir { display: none; }
+.card-front.has-rws:not(.rws-fail) > .cf-dir,
+.card-front.has-rws:not(.rws-fail) > .cf-kw { display: none; }
 .cf-rws-pic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #FFFDF7; }
 .cf-rws-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .cf-rws-cap { position: absolute; left: 2px; right: 2px; bottom: 2px; display: flex; justify-content: center; pointer-events: none; }
@@ -3447,6 +3448,10 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
 .rc-badge .rws-badge img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .reading-card.rc-single .rc-badge.has-rws { width: 84px; height: 122px; flex: 0 0 84px; border-radius: 14px; }
 .reading-card.rc-single .rc-badge.has-rws.rws-fail { width: 54px; height: 74px; flex: 0 0 54px; border-radius: 12px; }
+/* 🐎 레노먼드 빈티지 36장 (cards/lenormand · 300×446) */
+.syn-mini .rws-mini.len img { aspect-ratio: 300 / 446; }
+.reading-card.special-card .rc-badge.has-rws { width: 58px; height: 86px; flex: 0 0 58px; }
+.reading-card.special-card .rc-badge.has-rws.rws-fail { width: 54px; height: 74px; flex: 0 0 54px; }
 @media (prefers-reduced-motion: reduce) {
   .rws-mini.rev img, .rws-badge.rev img { animation: none; }
   .rws-mini img, .rws-badge img, .cf-rws-pic img { transition: none; }
@@ -4106,6 +4111,37 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     const id = rwsIdOf(ki);
     return id < 0 ? "" : RWS_IMG_BASE + (id < 10 ? "0" : "") + id + ".webp";
   }
+  /* 🐎 레노먼드 빈티지 36장 일러스트 (퍼블릭 도메인 1895~1901 Petit Lenormand · cards/lenormand/{00..35}.webp · same-origin) */
+  const LENORMAND_IMG_BASE = "cards/lenormand/";
+  function lenormandIdOf(ki) {
+    return (typeof ki === "number" && isFinite(ki) && ki >= 1000 && ki < 1036) ? Math.floor(ki - 1000) : -1;
+  }
+  function lenormandCardSrc(ki) {
+    const id = lenormandIdOf(ki);
+    return id < 0 ? "" : LENORMAND_IMG_BASE + (id < 10 ? "0" : "") + id + ".webp";
+  }
+  // 일러스트가 있는 덱 카드(전통 RWS 78장 · 레노먼드 36장)의 same-origin WebP 경로 — 없으면 ""(이모지 레이아웃 유지)
+  function artSrcOf(ki) {
+    if (typeof ki !== "number" || !isFinite(ki)) return "";
+    if (ki >= 1000) return lenormandCardSrc(ki);
+    return rwsCardSrc(ki);
+  }
+  // 결과 카드(Canvas) 프리로드용 문자열 키 ("rws:12" / "len:5")
+  function artIdOf(ki) {
+    if (typeof ki !== "number" || !isFinite(ki)) return "";
+    if (ki >= 1000) {
+      const id = lenormandIdOf(ki);
+      return id < 0 ? "" : "len:" + id;
+    }
+    const id = rwsIdOf(ki);
+    return id < 0 ? "" : "rws:" + id;
+  }
+  function artSrcById(artId) {
+    if (!artId) return "";
+    if (artId.indexOf("len:") === 0) return lenormandCardSrc(1000 + Number(artId.slice(4)));
+    if (artId.indexOf("rws:") === 0) return rwsCardSrc(Number(artId.slice(4)));
+    return "";
+  }
   // 로드 실패한 RWS 이미지는 깨진 아이콘 대신 숨기고, 기존 이모지/심볼 레이아웃(rws-fail)으로 자연 폴백
   document.addEventListener("error", function (e) {
     const el = e.target;
@@ -4480,7 +4516,7 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     grid.classList.remove("fan-enter");
     grid.innerHTML = deck.map((d, idx) => {
       const c = cardOf(d.ki);
-      const rws = !c.isDeckCard ? rwsCardSrc(d.ki) : "";
+      const rws = artSrcOf(d.ki);
       return `
         <button class="pick-card" data-idx="${idx}" data-deck="${deckKind}" type="button" aria-label="${fmt(t.ariaPick, { n: idx + 1 })}" aria-pressed="false">
           <span class="pick-badge" aria-hidden="true"></span>
@@ -4488,7 +4524,7 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
             <div class="card-face card-back${deckKind !== "tarot" ? " deck-back-" + deckKind : ""}"><img src="${CARDBACK}" alt="${t.cardBackAlt}" draggable="false" /></div>
             <div class="card-face card-front ${d.rev ? "rev" : ""}${deckKind !== "tarot" ? " deck-" + deckKind : ""}${rws ? " has-rws" : ""}">
               ${rws ? `<div class="cf-rws-pic${d.rev ? " rev" : ""}"><img data-rws-img="1" data-rws-src="${rws}" alt="${vaultEsc(c.name)}" loading="lazy" decoding="async" draggable="false" /></div>
-              <div class="cf-rws-cap"><span class="cf-dir${d.rev ? " rev" : ""}">${d.rev ? t.dirRevShort : t.dirUp}</span></div>` : ""}
+              <div class="cf-rws-cap"><span class="cf-dir${d.rev ? " rev" : ""}">${c.isDeckCard ? vaultEsc(c.name) : (d.rev ? t.dirRevShort : t.dirUp)}</span></div>` : ""}
               <div class="cf-num">${c.num}</div>
               ${c.isIching
                 ? `<div class="cf-sym cf-hex ${d.rev ? "rev" : ""}">${hexagramSVG(c.bits)}</div>`
@@ -4947,7 +4983,7 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     const modeIcon = (MODES[mode] && MODES[mode].icon) || "";
     const spicyMeter = mode === "spicy" ? spicyScoreCardHTML(sy) : "";
     const strip = sy.cards.map((x, i) => {
-      const rws = !x.c.isDeckCard ? rwsCardSrc(x.c.ki) : "";
+      const rws = artSrcOf(x.c.ki);
       return `
           <div class="syn-mini${rws ? " has-rws" : ""}">
             <span class="syn-mini-pos"><span class="syn-mini-num" aria-hidden="true">${i + 1}</span> · ${x.pos}</span>
@@ -5040,13 +5076,17 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     const luckyLine = fmt(sp.luckyFmt, { color: color, time: time, kw: vaultEsc(kwPick) });
     const modeLabel = (t.modes[mode] && t.modes[mode].label) || "";
     const modeIcon = (MODES[mode] && MODES[mode].icon) || "";
-    const strip = sy.cards.map((x, i) => `
-          <div class="syn-mini">
+    const strip = sy.cards.map((x, i) => {
+      const art = artSrcOf(x.c.ki);
+      return `
+          <div class="syn-mini${art ? " has-rws" : ""}">
             <span class="syn-mini-pos"><span class="syn-mini-num" aria-hidden="true">${i + 1}</span> · ${vaultEsc(x.pos)}</span>
+            ${art ? `<span class="rws-mini len"><img data-rws-img="1" src="${art}" alt="${vaultEsc(x.c.name)}" loading="lazy" decoding="async" draggable="false" /></span>` : ""}
             <span class="syn-mini-sym" aria-hidden="true">${x.c.sym}</span>
             <span class="syn-mini-name">${vaultEsc(x.c.name)}</span>
             <span class="syn-mini-kw">${vaultEsc(x.kwFirst)}</span>
-          </div>`).join("");
+          </div>`;
+    }).join("");
     const segs = sy.cards.map((x) => `<span class="syn-bar-seg ${x.eff === "+" ? "pos" : x.eff === "-" ? "neg" : "neu"}"></span>`).join("");
     const kwChips = sy.cards.map((x, i) => `<span class="syn-kw-chip"><span class="syn-kw-n" aria-hidden="true">${i + 1}</span>${vaultEsc(x.kwA)}</span>`).join("");
     const toneChip = fmt(sp.toneFmt, { p: sy.posN, z: sy.neuN, n: sy.negN });
@@ -5094,10 +5134,12 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     const d = deck[idx];
     const c = cardOf(d.ki);
     const pos = labels.positions[order] || fmt(t.cardPosFmt, { n: order + 1 });
+    const art = artSrcOf(c.ki);
     return `
         <div class="reading-card special-card" data-deck="${deckKind}">
           <div class="rc-head">
-            <div class="rc-badge">
+            <div class="rc-badge${art ? " has-rws" : ""}">
+              ${art ? `<span class="rws-badge"><img data-rws-img="1" src="${art}" alt="${vaultEsc(c.name)}" loading="lazy" decoding="async" draggable="false" /></span>` : ""}
               <span class="sym">${c.sym}</span>
               <span class="num">${c.num}</span>
             </div>
@@ -7440,7 +7482,7 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
         name: c.name || "", sym: c.sym || "✦", kw: kw || "",
         rev: !isSpecialCard && !!d.rev,
         dir: isSpecialCard ? "" : (d.rev ? t.dirRev : t.dirUp),
-        rwsId: isSpecialCard ? -1 : rwsIdOf(d.ki)
+        artId: artIdOf(d.ki)
       };
     });
     if (D.cards.some(function (x) { return !x; })) return null;
@@ -7590,7 +7632,7 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
       ctx.fillText(posFt.text, posX, ncy + 1);
 
       // symbol — RWS 카드는 실제 카드 일러스트(역방향은 180° 회전), 이미지가 없으면 기존 이모지로 폴백
-      const rwsImg = (card.rwsId != null && card.rwsId >= 0 && rwsImgs && rwsImgs[card.rwsId]) ? rwsImgs[card.rwsId] : null;
+      const rwsImg = (card.artId && rwsImgs && rwsImgs[card.artId]) ? rwsImgs[card.artId] : null;
       if (rwsImg) {
         const ih = oneCard ? 162 : 116;
         const iw = Math.round(ih * ((rwsImg.naturalWidth || rwsImg.width || 300) / (rwsImg.naturalHeight || rwsImg.height || 517)));
@@ -7849,18 +7891,18 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
   function scLoadRwsImages(D) {
     const ids = [];
     (D && D.cards ? D.cards : []).forEach(function (cd) {
-      if (cd && cd.rwsId != null && cd.rwsId >= 0 && ids.indexOf(cd.rwsId) < 0) ids.push(cd.rwsId);
+      if (cd && cd.artId && ids.indexOf(cd.artId) < 0) ids.push(cd.artId);
     });
     if (!ids.length) return Promise.resolve({});
-    return Promise.all(ids.map(function (ki) {
+    return Promise.all(ids.map(function (aid) {
       return new Promise(function (resolve) {
         try {
           const im = new Image();
           im.decoding = "async";
-          im.onload = function () { resolve([ki, (im.naturalWidth > 0) ? im : null]); };
-          im.onerror = function () { resolve([ki, null]); };
-          im.src = rwsCardSrc(ki);
-        } catch (e) { resolve([ki, null]); }
+          im.onload = function () { resolve([aid, (im.naturalWidth > 0) ? im : null]); };
+          im.onerror = function () { resolve([aid, null]); };
+          im.src = artSrcById(aid);
+        } catch (e) { resolve([aid, null]); }
       });
     })).then(function (pairs) {
       const out = {};
