@@ -3413,6 +3413,44 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
 .share-card-act.share { border-color: rgba(110, 90, 190, 0.28); color: #544A9A; background: #F6F3FF; }
 .share-card-act.close { width: 100%; background: transparent; color: #6F6A90; border-color: rgba(110, 130, 210, 0.20); }
 
+/* ===== 🏛️ 1910 RWS 정통 78장 일러스트 (cards/rws/{ki}.webp · same-origin) ===== */
+.rws-art { position: relative; display: block; line-height: 0; }
+.rws-art img { display: block; }
+.rws-art.rev img { transform: rotate(180deg); }
+.rws-mini img, .rws-badge img, .cf-rws-pic img { transition: transform 0.55s cubic-bezier(.22,.61,.36,1); }
+@keyframes rwsTurnIn { 0% { transform: rotate(0deg) scale(0.94); opacity: 0.35; } 100% { transform: rotate(180deg) scale(1); opacity: 1; } }
+.rws-mini.rev img, .rws-badge.rev img, .cf-rws-pic.rev img { transform: rotate(180deg); }
+.rws-mini.rev img, .rws-badge.rev img { animation: rwsTurnIn 0.5s cubic-bezier(.22,.61,.36,1) both; }
+.rws-fail .rws-mini, .rws-fail .rws-badge, .rws-fail .cf-rws-pic, .rws-fail .cf-rws-cap { display: none !important; }
+
+/* 부채 카드 앞면 — 뒤집어 고른 카드만 RWS 일러스트를 부르고, 실패하면 기존 이모지 레이아웃으로 폴백 */
+.card-front.has-rws { padding: 0; background: #FFFDF7; }
+.card-front.has-rws:not(.rws-fail) > .cf-num,
+.card-front.has-rws:not(.rws-fail) > .cf-sym,
+.card-front.has-rws:not(.rws-fail) > .cf-name,
+.card-front.has-rws:not(.rws-fail) > .cf-dir { display: none; }
+.cf-rws-pic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #FFFDF7; }
+.cf-rws-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cf-rws-cap { position: absolute; left: 2px; right: 2px; bottom: 2px; display: flex; justify-content: center; pointer-events: none; }
+.cf-rws-cap .cf-dir { font-size: clamp(6px, calc(var(--fw, 64px) * 0.13), 8.5px); padding: 0 3.5px; flex: 0 0 auto; line-height: 1.45; box-shadow: 0 1px 4px rgba(70, 50, 120, 0.22); }
+
+/* 3장 미니 스트립 — RWS 카드는 이모지 대신 실제 카드 썸네일 */
+.syn-mini .rws-mini { display: block; width: 100%; max-width: 68px; margin: 1px auto 0; }
+.syn-mini .rws-mini img { display: block; width: 100%; height: auto; aspect-ratio: 300 / 517; object-fit: contain; border-radius: 5px; background: #FFFDF7; box-shadow: 0 3px 10px rgba(90, 70, 140, 0.22); }
+.syn-mini.has-rws:not(.rws-fail) .syn-mini-sym { display: none; }
+
+/* 리딩 카드 헤더 배지 — RWS 카드는 실제 일러스트(역방향 180° 회전, 제목·캡션은 정자세 유지) */
+.rc-badge.has-rws { position: relative; padding: 0; overflow: hidden; background: #FFFDF7; }
+.rc-badge.has-rws:not(.rws-fail) > .sym,
+.rc-badge.has-rws:not(.rws-fail) > .num { display: none; }
+.rc-badge .rws-badge { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.rc-badge .rws-badge img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.reading-card.rc-single .rc-badge.has-rws { width: 84px; height: 122px; flex: 0 0 84px; border-radius: 14px; }
+.reading-card.rc-single .rc-badge.has-rws.rws-fail { width: 54px; height: 74px; flex: 0 0 54px; border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .rws-mini.rev img, .rws-badge.rev img { animation: none; }
+  .rws-mini img, .rws-badge img, .cf-rws-pic img { transition: none; }
+}
 </style>
 
 </head>
@@ -4059,6 +4097,24 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     return '<svg viewBox="0 0 36 52" aria-hidden="true" focusable="false" fill="currentColor">' + out + '</svg>';
   }
 
+  /* ===== 🏛️ 1910 RWS 정통 78장 일러스트 (퍼블릭 도메인 · cards/rws/{ki}.webp · same-origin) ===== */
+  const RWS_IMG_BASE = "cards/rws/";
+  function rwsIdOf(ki) {
+    return (typeof ki === "number" && isFinite(ki) && ki >= 0 && ki < ALL_CARDS.length) ? Math.floor(ki) : -1;
+  }
+  function rwsCardSrc(ki) {
+    const id = rwsIdOf(ki);
+    return id < 0 ? "" : RWS_IMG_BASE + (id < 10 ? "0" : "") + id + ".webp";
+  }
+  // 로드 실패한 RWS 이미지는 깨진 아이콘 대신 숨기고, 기존 이모지/심볼 레이아웃(rws-fail)으로 자연 폴백
+  document.addEventListener("error", function (e) {
+    const el = e.target;
+    if (!el || el.tagName !== "IMG" || !el.hasAttribute("data-rws-img")) return;
+    const host = el.closest(".has-rws");
+    if (host) host.classList.add("rws-fail");
+    try { el.remove(); } catch (err) {}
+  }, true);
+
   function cardOf(ki) {
     if (ki >= 1000) {
       const base = Math.floor(ki / 1000) * 1000;
@@ -4401,6 +4457,12 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
       btn.classList.toggle("flipped", isPicked);
       btn.classList.toggle("selected", isPicked);
       btn.classList.toggle("dim", dim);
+      // 부채 뒷면 단계에서는 RWS 앞면 WebP를 부르지 않고, 실제로 뒤집어 고른 카드만 로드
+      if (isPicked) {
+        btn.querySelectorAll("img[data-rws-src]").forEach((im) => {
+          if (!im.getAttribute("src") && !im.closest(".rws-fail")) im.src = im.getAttribute("data-rws-src");
+        });
+      }
       btn.setAttribute("aria-pressed", isPicked ? "true" : "false");
       btn.setAttribute("aria-label", isPicked
         ? fmt(t.ariaPicked, { o: order + 1 })
@@ -4418,12 +4480,15 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     grid.classList.remove("fan-enter");
     grid.innerHTML = deck.map((d, idx) => {
       const c = cardOf(d.ki);
+      const rws = !c.isDeckCard ? rwsCardSrc(d.ki) : "";
       return `
         <button class="pick-card" data-idx="${idx}" data-deck="${deckKind}" type="button" aria-label="${fmt(t.ariaPick, { n: idx + 1 })}" aria-pressed="false">
           <span class="pick-badge" aria-hidden="true"></span>
           <div class="pick-inner">
             <div class="card-face card-back${deckKind !== "tarot" ? " deck-back-" + deckKind : ""}"><img src="${CARDBACK}" alt="${t.cardBackAlt}" draggable="false" /></div>
-            <div class="card-face card-front ${d.rev ? "rev" : ""}${deckKind !== "tarot" ? " deck-" + deckKind : ""}">
+            <div class="card-face card-front ${d.rev ? "rev" : ""}${deckKind !== "tarot" ? " deck-" + deckKind : ""}${rws ? " has-rws" : ""}">
+              ${rws ? `<div class="cf-rws-pic${d.rev ? " rev" : ""}"><img data-rws-img="1" data-rws-src="${rws}" alt="${vaultEsc(c.name)}" loading="lazy" decoding="async" draggable="false" /></div>
+              <div class="cf-rws-cap"><span class="cf-dir${d.rev ? " rev" : ""}">${d.rev ? t.dirRevShort : t.dirUp}</span></div>` : ""}
               <div class="cf-num">${c.num}</div>
               ${c.isIching
                 ? `<div class="cf-sym cf-hex ${d.rev ? "rev" : ""}">${hexagramSVG(c.bits)}</div>`
@@ -4881,13 +4946,17 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
     const modeLabel = (t.modes[mode] && t.modes[mode].label) || "";
     const modeIcon = (MODES[mode] && MODES[mode].icon) || "";
     const spicyMeter = mode === "spicy" ? spicyScoreCardHTML(sy) : "";
-    const strip = sy.cards.map((x, i) => `
-          <div class="syn-mini">
+    const strip = sy.cards.map((x, i) => {
+      const rws = !x.c.isDeckCard ? rwsCardSrc(x.c.ki) : "";
+      return `
+          <div class="syn-mini${rws ? " has-rws" : ""}">
             <span class="syn-mini-pos"><span class="syn-mini-num" aria-hidden="true">${i + 1}</span> · ${x.pos}</span>
+            ${rws ? `<span class="rws-mini${x.rev ? " rev" : ""}"><img data-rws-img="1" src="${rws}" alt="${vaultEsc(x.c.name)}" loading="lazy" decoding="async" draggable="false" /></span>` : ""}
             <span class="syn-mini-sym${x.rev ? " rev" : ""}" aria-hidden="true">${x.c.sym}</span>
             <span class="syn-mini-name">${x.c.name}</span>
             <span class="syn-mini-dir${x.rev ? " rev" : ""}">${x.dir}</span>
-          </div>`).join("");
+          </div>`;
+    }).join("");
     const segs = sy.cards.map((x) => `<span class="syn-bar-seg ${x.eff === "+" ? "pos" : x.eff === "-" ? "neg" : "neu"}"></span>`).join("");
     const kwChips = sy.cards.map((x, i) => `<span class="syn-kw-chip"><span class="syn-kw-n" aria-hidden="true">${i + 1}</span>${vaultEsc(x.kwA)}</span>`).join("");
     const majorChip = sy.majorN
@@ -5364,9 +5433,12 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
       const kw = d.rev ? c.revKw : c.upKw;
       const deep = buildDeepSections(d.ki, d.rev, order);
       const adviceLabel = mode === "newyear2027" ? t.secAdvice2027 : t.secAdvice;
+      const rws = !c.isDeckCard ? rwsCardSrc(d.ki) : "";
+      const singleCls = (cfg.count === 1 && rws) ? " rc-single" : "";
       const head = `
           <div class="rc-head">
-            <div class="rc-badge">
+            <div class="rc-badge${rws ? " has-rws" : ""}">
+              ${rws ? `<span class="rws-badge${d.rev ? " rev" : ""}"><img data-rws-img="1" src="${rws}" alt="${vaultEsc(c.name)}" loading="lazy" decoding="async" draggable="false" /></span>` : ""}
               <span class="sym ${d.rev ? "rev" : ""}">${c.sym}</span>
               <span class="num">${c.num}</span>
             </div>
@@ -5386,7 +5458,7 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
         const v = verdictOf(d.ki, d.rev);
         const cardTxt = d.rev ? c.revTxt : c.upTxt;
         return `
-        <div class="reading-card yn-card yn-${v}">
+        <div class="reading-card yn-card yn-${v}${singleCls}">
           ${head}
           <div class="yn-verdict-row yn-${v}">
             <span class="yn-verdict yn-${v}">${v.toUpperCase()}</span>
@@ -5406,7 +5478,7 @@ html[lang="zh-Hant"] #seasonBanner .sb-title { font-size: 13.5px; }
         </div>`;
       }
       return `
-        <div class="reading-card">
+        <div class="reading-card${singleCls}">
           ${head}
           <div class="rc-sections">
             <div class="rc-sec">
@@ -7367,7 +7439,8 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
         pos: (lm.positions && lm.positions[i]) || fmt(t.cardPosFmt, { n: i + 1 }),
         name: c.name || "", sym: c.sym || "✦", kw: kw || "",
         rev: !isSpecialCard && !!d.rev,
-        dir: isSpecialCard ? "" : (d.rev ? t.dirRev : t.dirUp)
+        dir: isSpecialCard ? "" : (d.rev ? t.dirRev : t.dirUp),
+        rwsId: isSpecialCard ? -1 : rwsIdOf(d.ki)
       };
     });
     if (D.cards.some(function (x) { return !x; })) return null;
@@ -7415,7 +7488,7 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
   }
 
   /* ---- Canvas 렌더 (1080×1350) ---- */
-  function scDrawTarotCard(D, ui) {
+  function scDrawTarotCard(D, ui, rwsImgs) {
     const W = 1080, H = 1350;
     const canvas = document.createElement("canvas");
     canvas.width = W; canvas.height = H;
@@ -7516,11 +7589,31 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
       scSetFont(ctx, posFt.size, 700, "body"); ctx.fillStyle = subInk; ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.fillText(posFt.text, posX, ncy + 1);
 
-      // symbol
-      scSetFont(ctx, oneCard ? 86 : 62, 400, "emoji");
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillStyle = ink;
-      ctx.fillText(card.sym, x + w / 2, y + (oneCard ? 168 : 126));
+      // symbol — RWS 카드는 실제 카드 일러스트(역방향은 180° 회전), 이미지가 없으면 기존 이모지로 폴백
+      const rwsImg = (card.rwsId != null && card.rwsId >= 0 && rwsImgs && rwsImgs[card.rwsId]) ? rwsImgs[card.rwsId] : null;
+      if (rwsImg) {
+        const ih = oneCard ? 162 : 116;
+        const iw = Math.round(ih * ((rwsImg.naturalWidth || rwsImg.width || 300) / (rwsImg.naturalHeight || rwsImg.height || 517)));
+        const ix = x + (w - iw) / 2;
+        const iy = y + 62;
+        ctx.save();
+        ctx.shadowColor = "rgba(70,58,120,0.22)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+        scRoundRect(ctx, ix, iy, iw, ih, 8); ctx.fillStyle = "#FFFDF7"; ctx.fill();
+        ctx.restore();
+        ctx.save();
+        scRoundRect(ctx, ix, iy, iw, ih, 8); ctx.clip();
+        if (card.rev) { ctx.translate(ix + iw / 2, iy + ih / 2); ctx.rotate(Math.PI); ctx.drawImage(rwsImg, -iw / 2, -ih / 2, iw, ih); }
+        else { ctx.drawImage(rwsImg, ix, iy, iw, ih); }
+        ctx.restore();
+        scRoundRect(ctx, ix, iy, iw, ih, 8);
+        ctx.strokeStyle = card.rev ? "rgba(178,30,82,0.42)" : "rgba(110,130,210,0.36)";
+        ctx.lineWidth = 2; ctx.stroke();
+      } else {
+        scSetFont(ctx, oneCard ? 86 : 62, 400, "emoji");
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = ink;
+        ctx.fillText(card.sym, x + w / 2, y + (oneCard ? 168 : 126));
+      }
 
       // name
       const nf = scFitText(ctx, card.name, w - 30, oneCard ? 40 : 31, 20, 800, "display");
@@ -7752,23 +7845,51 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
     scDownloadCard(true);
     showToast(ui.toastFallback);
   }
+  // 결과 카드(Canvas)용 RWS 일러스트 프리로드 — same-origin WebP라 Canvas가 오염되지 않음
+  function scLoadRwsImages(D) {
+    const ids = [];
+    (D && D.cards ? D.cards : []).forEach(function (cd) {
+      if (cd && cd.rwsId != null && cd.rwsId >= 0 && ids.indexOf(cd.rwsId) < 0) ids.push(cd.rwsId);
+    });
+    if (!ids.length) return Promise.resolve({});
+    return Promise.all(ids.map(function (ki) {
+      return new Promise(function (resolve) {
+        try {
+          const im = new Image();
+          im.decoding = "async";
+          im.onload = function () { resolve([ki, (im.naturalWidth > 0) ? im : null]); };
+          im.onerror = function () { resolve([ki, null]); };
+          im.src = rwsCardSrc(ki);
+        } catch (e) { resolve([ki, null]); }
+      });
+    })).then(function (pairs) {
+      const out = {};
+      pairs.forEach(function (p) { if (p[1]) out[p[0]] = p[1]; });
+      return out;
+    });
+  }
   function scOpenCard() {
     const ui = scT();
-    let D = null, canvas = null;
-    try { D = scBuildTarotCardData(); if (D) canvas = scDrawTarotCard(D, ui); } catch (e) { D = null; canvas = null; }
-    if (!D || !canvas) { showToast(ui.toastFail); return; }
-    scCanvasToBlob(canvas, function (blob) {
-      if (!blob) { showToast(ui.toastFail); return; }
-      if (scState.url) { try { URL.revokeObjectURL(scState.url); } catch (e) {} }
-      let url = "";
-      try { url = URL.createObjectURL(blob); } catch (e) { url = ""; }
-      if (!url) { showToast(ui.toastFail); return; }
-      scState = { blob: blob, url: url, data: D, fileName: scFileName() };
-      const img = document.getElementById("shareCardImg");
-      if (img) { img.src = url; img.alt = ui.imgAlt; }
-      scSyncModalLang();
-      const modal = document.getElementById("shareCardModal");
-      if (modal) modal.classList.add("open");
+    let D = null;
+    try { D = scBuildTarotCardData(); } catch (e) { D = null; }
+    if (!D) { showToast(ui.toastFail); return; }
+    scLoadRwsImages(D).then(function (rwsImgs) {
+      let canvas = null;
+      try { canvas = scDrawTarotCard(D, ui, rwsImgs); } catch (e) { canvas = null; }
+      if (!canvas) { showToast(ui.toastFail); return; }
+      scCanvasToBlob(canvas, function (blob) {
+        if (!blob) { showToast(ui.toastFail); return; }
+        if (scState.url) { try { URL.revokeObjectURL(scState.url); } catch (e) {} }
+        let url = "";
+        try { url = URL.createObjectURL(blob); } catch (e) { url = ""; }
+        if (!url) { showToast(ui.toastFail); return; }
+        scState = { blob: blob, url: url, data: D, fileName: scFileName() };
+        const img = document.getElementById("shareCardImg");
+        if (img) { img.src = url; img.alt = ui.imgAlt; }
+        scSyncModalLang();
+        const modal = document.getElementById("shareCardModal");
+        if (modal) modal.classList.add("open");
+      });
     });
   }
   function scInitShareCard() {
