@@ -3,10 +3,15 @@
 -- Supabase 프로젝트 gawrhizkwnisbppgazfl — SQL Editor 에서 1회 실행하면 됩니다.
 -- ----------------------------------------------------------------------------
 --  • service 컬럼('saju' | 'tarot')으로 두 서비스를 한 테이블에서 구분합니다.
---    → 별별타로는 service = 'tarot' 행만 등록/조회/발송합니다.
+--    → 별별사주는 service = 'saju', 별별타로는 service = 'tarot' 행만 등록/발송합니다.
+--  • 두 사이트 모두 같은 SECURITY DEFINER RPC 로만 등록·해제합니다.
+--      register_push_subscription(p_service, p_endpoint, p_p256dh, p_auth,
+--                                p_timezone, p_send_hour, p_lang)
+--      unregister_push_subscription(p_service, p_endpoint)
+--    (로그인 전 anon 도 등록 가능 · 로그인 상태면 user_id 가 함께 기록됨)
 --  • RLS 활성화. anon / authenticated 는 테이블 직접 쓰기 권한이 없고,
---    SECURITY DEFINER RPC(register_push_subscription / unregister_push_subscription)
---    로만 등록·해제합니다. 발송 Edge Function 은 service_role 키로 읽습니다.
+--    로그인 사용자는 자기 행만 SELECT 할 수 있습니다.
+--    발송 Edge Function 은 service_role 키로 RLS 를 우회해 읽습니다.
 --  • 비밀키(VAPID private key, service_role key)는 이 파일에 없습니다.
 --  • 여러 번 실행해도 안전(idempotent)합니다. 이미 같은 이름의 테이블이 있어도
 --    빠진 컬럼을 보강합니다.
@@ -33,7 +38,7 @@ create table if not exists public.push_subscriptions (
   updated_at timestamptz not null default now()
 );
 
--- 기존 테이블이 다른 서비스용으로 먼저 만들어져 있어도 충돌 없이 컬럼 보강
+-- 기존 테이블이 먼저 만들어져 있어도 충돌 없이 컬럼 보강
 alter table public.push_subscriptions add column if not exists user_id uuid references auth.users(id) on delete set null;
 alter table public.push_subscriptions add column if not exists service text not null default 'tarot';
 alter table public.push_subscriptions add column if not exists timezone text not null default 'Asia/Seoul';
@@ -49,6 +54,7 @@ alter table public.push_subscriptions add column if not exists updated_at timest
 
 create unique index if not exists push_subscriptions_endpoint_key on public.push_subscriptions (endpoint);
 create index if not exists push_subscriptions_service_enabled_idx on public.push_subscriptions (service, enabled);
+create index if not exists push_subscriptions_service_hour_idx on public.push_subscriptions (service, enabled, send_hour);
 
 -- updated_at 자동 갱신
 create or replace function public.push_subscriptions_touch_updated_at()
@@ -81,11 +87,12 @@ create policy "push_subscriptions_select_own"
 
 revoke all on table public.push_subscriptions from anon, authenticated;
 grant select on table public.push_subscriptions to authenticated;
--- service_role(서버)은 별도 grant 없이 RLS bypass 권한을 가집니다.
+grant all on table public.push_subscriptions to service_role;
+-- service_role(서버)은 RLS bypass 권한과 함께 위 테이블 권한으로 전체 구독을 읽고 갱신합니다.
 
 -- ────────────────────────────────────────────────────────────────────────────
 -- RPC 1) register_push_subscription — 구독 등록/갱신 (endpoint 기준 upsert)
---   p_service : 'tarot' (별별타로) | 'saju' (별별사주)
+--   p_service : 'saju' (별별사주) | 'tarot' (별별타로)
 --   반환      : { ok, id, updated } 또는 { ok:false, message }
 -- ────────────────────────────────────────────────────────────────────────────
 create or replace function public.register_push_subscription(

@@ -40,7 +40,7 @@
    *    VAPID 공개 키(공개해도 안전한 값)만 넣습니다. 비밀 키는 Supabase Secret.
    *    비어 있으면 "로컬 설정 저장 + 테스트 미리보기" 모드로 동작합니다.
    * ──────────────────────────────────────────────────────────────────────── */
-  var VAPID_PUBLIC_KEY_DEFAULT = "";
+  var VAPID_PUBLIC_KEY_DEFAULT = "BMhRVJ7JJ0gEKCFhaeDL1knt8UHNPEoDotfP7DB1diCHWhAMIpOIjuI1hkM45ai0q8vkpVUe5YsKaIFRPh7Dqrw";
   var SEND_HOUR = 8;                        // 기본 알림 시간(시, KST)
   var STORE_KEY = "tarot_daily_push";       // ON/OFF ("1")
   var HOUR_STORE_KEY = "tarot_daily_push_hour";
