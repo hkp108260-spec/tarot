@@ -72,7 +72,7 @@
 
   var ROOT = new URL("./", location.href).href;            // https://tarot.bbsaju.com/
   var SW_URL = ROOT + SW_FILE;
-  var ICON_192 = ROOT + "icons/icon-192.png";
+  var ICON_192 = ROOT + "icons/icon-192-v2.png";
   var BADGE_72 = ROOT + "icons/badge-72.png";
 
   /* ────────────────────────────────────────────────────────────────────────

@@ -108,7 +108,7 @@ function messageFor(lang: string | null): { title: string; body: string; payload
       body: msg.body,
       url: SITE_URL,
       tag: "tarot-daily",
-      icon: "/icons/icon-192.png",
+      icon: "/icons/icon-192-v2.png",
       badge: "/icons/badge-72.png",
     }),
   };
