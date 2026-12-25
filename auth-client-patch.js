@@ -291,7 +291,7 @@
        · 이메일 확인 완료(email_confirmed_at/confirmed_at) 또는
          OAuth 인증 세션(Google·Kakao — app_metadata.provider는 Supabase 서버 설정)
      일 때만 true. URL 파라미터나 localStorage 플래그로는 절대 켜지지 않는다. */
-  var OWNER_EMAILS = ["hkp108260@gmail.com", "bbsaju.help@gmail.com"];
+  var OWNER_EMAILS = ["hkp108260@gmail.com", "bbsaju.help@gmail.com", "help.bbstudio@gmail.com"];
 
   function normalizeEmail(raw) {
     return String(raw == null ? "" : raw).trim().toLowerCase();
