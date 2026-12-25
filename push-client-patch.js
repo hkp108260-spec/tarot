@@ -12,6 +12,11 @@
  *    보여 줍니다. (iOS 16.4+ 홈 화면 앱에서만 웹 푸시 가능)
  *  • Android/PC 크롬의 beforeinstallprompt 는 저장해 두었다가 선택형
  *    '📲 홈 화면에 추가' 버튼으로만 사용합니다. (자동 팝업 금지)
+ *  • '📲 홈 화면에 추가' 버튼은 standalone PWA로 이미 설치되어 실행 중일 때만
+ *    숨기고 항상 노출합니다. 클릭 시 환경에 따라 스마트 분기:
+ *    beforeinstallprompt 있음 → 원탭 prompt() / Android 인앱(카카오·인스타·네이버·
+ *    Facebook·WebView) → 크롬 intent:// 링크 시트 / 일반 Chrome → ⋮ 2줄 안내 /
+ *    iOS → 3단계 Safari 안내 / ?install=1 진입 → 설치 버튼 활성화 시트.
  *  • VAPID 공개 키가 아직 비어 있으면 pushManager.subscribe 를 시도하지 않고
  *    "알림 설정이 저장되었어요. 매일 발송 서버 연결 후 자동으로 도착해요!" 안내와
  *    함께 '🔔 테스트 알림 미리보기' 로 실제 알림 모양을 바로 체험할 수 있어요.
@@ -89,6 +94,19 @@
       timeToast: "알림 시간을 {time}으로 바꿨어요",
       installBtn: "📲 홈 화면에 추가",
       installIos: "📲 홈 화면에 추가 방법",
+      installInAppTitle: "크롬으로 열면 바로 추가돼요",
+      installInAppBody: "지금 앱 안에서 보고 있어요. 아래 버튼으로 크롬에서 열면 '홈 화면에 추가'가 바로 나와요.",
+      installOpenChrome: "크롬으로 바로 열기 →",
+      installGuideTitle: "홈 화면에 추가 방법",
+      installGuideStep1: "오른쪽 위 메뉴(⋮)를 누르세요",
+      installGuideStep2: "'홈 화면에 추가'(또는 '앱 설치')를 선택하세요",
+      installGuideNote: "PC 크롬에서는 주소창 오른쪽의 설치 아이콘을 눌러도 돼요.",
+      installSheetTitle: "홈 화면에 추가",
+      installSheetBody: "별별타로를 홈 화면에 추가하면 앱처럼 한 번에 열 수 있고, 아침 타로 알림도 받을 수 있어요.",
+      installNow: "📲 지금 바로 추가하기",
+      installNowHint: "추가 버튼이 잠시 후 활성화돼요. 안 보이면 오른쪽 위 ⋮ → '홈 화면에 추가'를 눌러 주세요.",
+      installReady: "준비됐어요! 아래 '지금 바로 추가하기' 버튼을 누르면 바로 추가돼요.",
+      installWait: "추가 버튼을 준비하고 있어요…",
       iosTitle: "아이폰은 홈 화면에 추가하면 알림을 받을 수 있어요",
       iosBody: "Safari 하단의 공유 버튼을 눌러 홈 화면에 추가한 뒤, 홈 화면의 별별타로에서 알림을 켜 주세요.",
       iosSteps: ["Safari 하단의 공유 버튼(⬆️)을 누르세요", "'홈 화면에 추가'를 선택하세요", "홈 화면의 별별타로를 열고 🔔 알림을 켜세요"],
@@ -131,6 +149,19 @@
       timeToast: "Alert time set to {time}",
       installBtn: "📲 Add to Home Screen",
       installIos: "📲 How to add to Home Screen",
+      installInAppTitle: "Open in Chrome to add it in one tap",
+      installInAppBody: "You're viewing this inside an app. Tap below to open in Chrome and the 'Add to Home Screen' prompt will appear right away.",
+      installOpenChrome: "Open in Chrome →",
+      installGuideTitle: "How to add to Home Screen",
+      installGuideStep1: "Tap the ⋮ menu at the top right",
+      installGuideStep2: "Choose 'Add to Home screen' (or 'Install app')",
+      installGuideNote: "On desktop Chrome, you can also click the install icon at the right of the address bar.",
+      installSheetTitle: "Add to Home Screen",
+      installSheetBody: "Add Byeolbyeol Tarot to your Home Screen to open it in one tap like an app and get morning tarot alerts too.",
+      installNow: "📲 Add now",
+      installNowHint: "The add button will turn on in a moment. If you don't see it, tap ⋮ at the top right → 'Add to Home screen'.",
+      installReady: "You're all set! Tap 'Add now' below to add it right away.",
+      installWait: "Getting the add button ready…",
       iosTitle: "On iPhone, add to Home Screen to get alerts",
       iosBody: "Tap the Share button at the bottom of Safari to add it to your Home Screen, then turn on alerts inside the Byeolbyeol Tarot app.",
       iosSteps: ["Tap the Share button (⬆️) at the bottom of Safari", "Choose 'Add to Home Screen'", "Open Byeolbyeol Tarot from your Home Screen and turn on 🔔 alerts"],
@@ -173,6 +204,19 @@
       timeToast: "通知時間を {time} に変更しました",
       installBtn: "📲 ホーム画面に追加",
       installIos: "📲 ホーム画面への追加方法",
+      installInAppTitle: "Chromeで開くとすぐに追加できます",
+      installInAppBody: "今はアプリ内で表示しています。下のボタンからChromeで開くと「ホーム画面に追加」がすぐに表示されます。",
+      installOpenChrome: "Chromeですぐ開く →",
+      installGuideTitle: "ホーム画面に追加する方法",
+      installGuideStep1: "右上の⋮メニューをタップ",
+      installGuideStep2: "「ホーム画面に追加」(または「アプリをインストール」)を選択",
+      installGuideNote: "PCのChromeではアドレスバー右のインストールアイコンからも追加できます。",
+      installSheetTitle: "ホーム画面に追加",
+      installSheetBody: "星々タロットをホーム画面に追加すると、アプリのようにすぐ開けて、朝のタロット通知も受け取れます。",
+      installNow: "📲 今すぐ追加する",
+      installNowHint: "追加ボタンはまもなく有効になります。表示されない場合は右上の⋮ →「ホーム画面に追加」をタップしてください。",
+      installReady: "準備完了！下の「今すぐ追加する」を押すと追加できます。",
+      installWait: "追加ボタンを準備しています…",
       iosTitle: "iPhoneはホーム画面に追加すると通知を受け取れます",
       iosBody: "Safari下の共有ボタンからホーム画面に追加し、ホーム画面の星々タロットで通知をオンにしてください。",
       iosSteps: ["Safari下の共有ボタン(⬆️)をタップ", "「ホーム画面に追加」を選択", "ホーム画面の星々タロットを開いて🔔通知をオン"],
@@ -215,6 +259,19 @@
       timeToast: "已將通知時間改為 {time}",
       installBtn: "📲 加入主畫面",
       installIos: "📲 加入主畫面方法",
+      installInAppTitle: "用 Chrome 開啟就能立即加入",
+      installInAppBody: "你現在是在 App 內瀏覽。按下下方按鈕改用 Chrome 開啟，「加入主畫面」就會立即出現。",
+      installOpenChrome: "立即用 Chrome 開啟 →",
+      installGuideTitle: "如何加入主畫面",
+      installGuideStep1: "點右上角 ⋮ 選單",
+      installGuideStep2: "選擇「加入主畫面」（或「安裝應用程式」）",
+      installGuideNote: "在電腦版 Chrome 也可以點網址列右側的安裝圖示。",
+      installSheetTitle: "加入主畫面",
+      installSheetBody: "把星辰塔羅加入主畫面，就能像 App 一樣一鍵開啟，也能收到早晨塔羅通知。",
+      installNow: "📲 立即加入",
+      installNowHint: "加入按鈕稍後就會啟用。如果沒看到，請點右上角 ⋮ →「加入主畫面」。",
+      installReady: "準備好了！按下方的「立即加入」就能加入。",
+      installWait: "正在準備加入按鈕…",
       iosTitle: "iPhone 加入主畫面後即可收到通知",
       iosBody: "點 Safari 下方的分享按鈕加入主畫面，再從主畫面的星辰塔羅開啟通知。",
       iosSteps: ["點 Safari 下方的分享按鈕(⬆️)", "選擇「加入主畫面」", "從主畫面開啟星辰塔羅並開啟🔔通知"],
@@ -299,6 +356,19 @@
     return (typeof window.Notification === "function" || typeof window.Notification === "object") &&
       !!window.Notification && "serviceWorker" in navigator && "PushManager" in window;
   }
+  function detectAndroidInApp() {
+    var ua = navigator.userAgent || "";
+    if (!/Android/i.test(ua)) return false;
+    return /KAKAOTALK|Instagram|NAVER|FBAN|FBAV|FB_IAB|Line\/|MicroMessenger|DaumApps|Pickle|; wv\)/i.test(ua);
+  }
+  var INSTALL_HOST = /(^|\.)bbsaju\.com$/i.test(location.hostname) ? location.hostname : "tarot.bbsaju.com";
+  function installIntentUrl() {
+    var fallback = encodeURIComponent("https://" + INSTALL_HOST + "/?install=1");
+    return "intent://" + INSTALL_HOST + "/?install=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + fallback + ";end";
+  }
+  function isInstallLanding() {
+    try { return new URLSearchParams(location.search).get("install") === "1"; } catch (e) { return false; }
+  }
 
   api.isIOS = detectIOS();
   api.isStandalone = detectStandalone();
@@ -330,10 +400,13 @@
       ".dp-switch-sm{width:44px;height:26px;}",
       ".dp-switch-sm .dp-knob{width:20px;height:20px;font-size:10px;}",
       ".dp-switch-sm[aria-checked='true'] .dp-knob{transform:translateX(18px);}",
-      ".dp-install-row{display:flex;justify-content:center;margin-top:8px;}",
-      ".dp-install-btn{display:none;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(124,116,216,.42);background:#FFFFFF;color:#4B3F9E;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(90,110,190,.10);}",
+      ".dp-install-row{display:flex;justify-content:center;margin-top:8px;padding:0 2px;}",
+      ".dp-install-btn{display:none;align-items:center;justify-content:center;gap:6px;width:100%;min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(124,116,216,.42);background:linear-gradient(135deg,#F8FBFF 0%,#F1ECFF 100%);color:#4B3F9E;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(90,110,190,.10);}",
       ".dp-install-btn.show{display:inline-flex;}",
       ".dp-install-btn:active{transform:scale(.98);}",
+      ".dp-intent-link{display:flex;align-items:center;justify-content:center;text-decoration:none;}",
+      ".dp-btn[disabled]{opacity:.5;cursor:default;}",
+      ".dp-btn[disabled]:active{transform:none;}",
       ".dp-res-foot{margin-top:16px;padding:11px 13px;border-radius:16px;border:1.5px solid rgba(110,130,210,.26);background:linear-gradient(135deg,#F4F8FF 0%,#F1ECFF 100%);display:flex;align-items:center;gap:10px;}",
       ".dp-res-foot .dp-ico{width:34px;height:34px;flex-basis:34px;font-size:18px;background:#FFFFFF;}",
       ".dp-res-foot .dp-title{font-size:14.5px;}",
@@ -357,7 +430,7 @@
       ".dp-step b{flex:0 0 22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#9FB8FF,#B39DEE);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;}",
       ".dp-sheet-note{font-size:12px;color:#7A84A6;margin:0 0 10px !important;line-height:1.5;}",
       ".dp-sheet-actions{display:flex;flex-direction:column;gap:8px;padding:8px 20px 0;}",
-      ".dp-btn{min-height:46px;border-radius:14px;border:0;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;padding:0 14px;}",
+      ".dp-btn{min-height:46px;border-radius:14px;border:0;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;padding:0 14px;box-sizing:border-box;text-decoration:none;}",
       ".dp-btn:active{transform:scale(.985);}",
       ".dp-btn-primary{background:linear-gradient(135deg,#9FB8FF 0%,#B49BEF 100%);color:#FFFFFF;box-shadow:0 6px 16px rgba(120,120,220,.28);}",
       ".dp-btn-ghost{background:#F3F5FC;color:#4B5480;border:1.5px solid rgba(120,140,220,.22);}",
@@ -398,6 +471,7 @@
     try { return localStorage.getItem(STORE_KEY) === "1"; } catch (e) { return false; }
   }
   function computeState() {
+    api.isStandalone = detectStandalone();
     var perm = getPermission();
     var stored = getStoredOn();
     return {
@@ -405,9 +479,14 @@
       permission: perm,
       stored: stored,
       on: !!(stored && perm === "granted"),
+      isStandalone: api.isStandalone,
       iosNeedsInstall: !!(api.isIOS && !api.isStandalone),
       vapidConfigured: api.vapidConfigured,
       installAvailable: !!(deferredPrompt || (api.isIOS && !api.isStandalone)),
+      installButtonVisible: !api.isStandalone,
+      installPromptReady: !!deferredPrompt,
+      androidInApp: detectAndroidInApp(),
+      installLanding: isInstallLanding(),
       sheetOpen: !!(document.getElementById("dpSheet") && document.getElementById("dpSheet").classList.contains("open")),
       lastSheet: api.lastSheet,
       lastTest: api.lastTest,
@@ -547,6 +626,29 @@
       title = t.unsupportedTitle;
       bodyHtml = '<p>' + esc(t.unsupportedBody) + '</p>';
       actions = '<button class="dp-btn dp-btn-primary" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
+    } else if (kind === "inapp") {
+      badge = "📲";
+      title = t.installInAppTitle;
+      bodyHtml = '<p>' + esc(t.installInAppBody) + '</p>';
+      actions = '<a class="dp-btn dp-btn-primary dp-intent-link" id="dpOpenChromeBtn" data-dp-intent href="' + esc(installIntentUrl()) + '">' + esc(t.installOpenChrome) + '</a>' +
+        '<button class="dp-btn dp-btn-ghost" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
+    } else if (kind === "guide") {
+      badge = "📲";
+      title = t.installGuideTitle;
+      bodyHtml = '<ol class="dp-steps">' +
+        '<li class="dp-step"><b>1</b><span>' + esc(t.installGuideStep1) + '</span></li>' +
+        '<li class="dp-step"><b>2</b><span>' + esc(t.installGuideStep2) + '</span></li>' +
+        '</ol><p class="dp-sheet-note">' + esc(t.installGuideNote) + '</p>';
+      actions = '<button class="dp-btn dp-btn-primary" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
+    } else if (kind === "install") {
+      badge = "📲";
+      title = t.installSheetTitle;
+      var inAppNow = detectAndroidInApp();
+      bodyHtml = '<p>' + esc(inAppNow ? t.installInAppBody : t.installSheetBody) + '</p>' +
+        '<p class="dp-sheet-note" data-dp-install-status id="dpInstallStatus">' + esc(deferredPrompt ? t.installReady : t.installNowHint) + '</p>';
+      actions = (inAppNow ? '<a class="dp-btn dp-btn-primary dp-intent-link" id="dpOpenChromeBtn" data-dp-intent href="' + esc(installIntentUrl()) + '">' + esc(t.installOpenChrome) + '</a>' : '') +
+        '<button class="' + (inAppNow ? 'dp-btn dp-btn-test' : 'dp-btn dp-btn-primary') + '" id="dpInstNowBtn" type="button" data-dp-install-now' + (deferredPrompt ? '' : ' disabled') + '>' + esc(t.installNow) + '</button>' +
+        '<button class="dp-btn dp-btn-ghost" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
     } else if (kind === "on" || kind === "local") {
       badge = "🔔";
       title = kind === "on" ? t.okTitleOn : t.okTitleLocal;
@@ -555,6 +657,7 @@
         '<select class="dp-time-select" data-dp-hour="sheet"></select></div>' +
         '<p class="dp-sheet-note">' + esc(t.previewNote) + '</p>';
       actions = '<button class="dp-btn dp-btn-test" id="dpPreviewBtn" type="button" data-dp-preview>' + esc(t.previewBtn) + '</button>' +
+        (detectStandalone() ? '' : '<button class="dp-btn dp-btn-test" type="button" data-dp-install-sheet>' + esc(t.installIos && api.isIOS ? t.installIos : t.installBtn) + '</button>') +
         '<button class="dp-btn dp-btn-ghost" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
     }
     el.querySelector("#dpSheetBadge").textContent = badge;
@@ -645,10 +748,12 @@
     });
     syncHourSelects();
     var installBtn = document.getElementById("dpInstallBtn");
+    var installRow = document.getElementById("dpInstallRow");
+    if (installRow) installRow.style.display = st.isStandalone ? "none" : "";
     if (installBtn) {
-      var showInstall = st.installAvailable;
-      installBtn.classList.toggle("show", showInstall);
+      installBtn.classList.toggle("show", st.installButtonVisible);
       installBtn.textContent = st.iosNeedsInstall ? t.installIos : t.installBtn;
+      installBtn.setAttribute("aria-label", st.iosNeedsInstall ? t.installIos : t.installBtn);
     }
     var sheetEl = document.getElementById("dpSheet");
     if (sheetEl && sheetEl.classList.contains("open")) {
@@ -658,6 +763,12 @@
       if (kindNow === "on" || kindNow === "local") {
         var msgEl = sheetEl.querySelector("[data-dp-sheet-msg]");
         if (msgEl) msgEl.textContent = fmtTime(kindNow === "on" ? t.okBodyOn : t.okBodyLocal, st.sendHour);
+      }
+      if (kindNow === "install") {
+        var instNowBtn = sheetEl.querySelector("#dpInstNowBtn");
+        var instStatus = sheetEl.querySelector("#dpInstallStatus");
+        if (instNowBtn) instNowBtn.disabled = !deferredPrompt;
+        if (instStatus) instStatus.textContent = deferredPrompt ? t.installReady : t.installNowHint;
       }
     }
   }
@@ -913,28 +1024,39 @@
   api.preview = showPreviewNotification;
 
   /* ────────────────────────────────────────────────────────────────────────
-   * 11. Install (선택형 홈 화면 추가 — 자동 팝업 없음)
+   * 11. Install (항상 노출 — standalone PWA로 설치돼 실행 중일 때만 숨김)
+   *    클릭 시: beforeinstallprompt → 원탭 prompt() /
+   *    Android 인앱·WebView → 크롬 intent:// 시트 /
+   *    일반 Chrome no-prompt → ⋮ 2줄 안내 / iOS → 3단계 안내
    * ──────────────────────────────────────────────────────────────────────── */
   function handleInstall() {
-    if (api.isIOS && !api.isStandalone) {
+    api.isStandalone = detectStandalone();
+    if (api.isStandalone) return;
+    if (api.isIOS) {
       openSheet("ios");
       return;
     }
-    if (!deferredPrompt) { render(); return; }
-    var ev = deferredPrompt;
-    try {
-      ev.prompt();
-      Promise.resolve(ev.userChoice).then(function (choice) {
-        api.lastInstall = choice && choice.outcome ? choice.outcome : "unknown";
+    if (deferredPrompt) {
+      var ev = deferredPrompt;
+      try {
+        ev.prompt();
+        Promise.resolve(ev.userChoice).then(function (choice) {
+          api.lastInstall = choice && choice.outcome ? choice.outcome : "unknown";
+          deferredPrompt = null;
+          render();
+          if (api.lastInstall === "accepted") showToast(tt().installed);
+        }).catch(function () { deferredPrompt = null; render(); });
+      } catch (e) {
         deferredPrompt = null;
         render();
-        if (api.lastInstall === "accepted") showToast(tt().installed);
-      }).catch(function () { deferredPrompt = null; render(); });
-    } catch (e) {
-      deferredPrompt = null;
-      render();
+        openSheet(detectAndroidInApp() ? "inapp" : "guide");
+      }
+      return;
     }
+    if (detectAndroidInApp()) openSheet("inapp");
+    else openSheet("guide");
   }
+  api.handleInstall = handleInstall;
 
   if (typeof window.addEventListener === "function") {
     window.addEventListener("beforeinstallprompt", function (e) {
@@ -963,6 +1085,19 @@
     }
     if (target.closest("#dpInstallBtn")) {
       e.preventDefault(); e.stopPropagation();
+      handleInstall();
+      return;
+    }
+    if (target.closest("[data-dp-install-now]")) {
+      e.preventDefault(); e.stopPropagation();
+      if (!deferredPrompt) return;
+      closeSheet();
+      handleInstall();
+      return;
+    }
+    if (target.closest("[data-dp-install-sheet]")) {
+      e.preventDefault(); e.stopPropagation();
+      closeSheet();
       handleInstall();
       return;
     }
@@ -1081,7 +1216,11 @@
       setTimeout(function () { ensureMenuSection(); applyTexts(); render(); }, 0);
     });
     document.addEventListener("tarot-lang-change", function () {
-      setTimeout(function () { applyTexts(); render(); }, 0);
+      setTimeout(function () {
+        applyTexts(); render();
+        var sh = document.getElementById("dpSheet");
+        if (sh && sh.classList.contains("open") && sheetKind) openSheet(sheetKind);
+      }, 0);
     });
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) render();
@@ -1095,6 +1234,16 @@
     }
     if (isFromDailyPush()) {
       setTimeout(function () { goDailyFromPush(); }, 350);
+    }
+    // ?install=1 (크롬으로 바로 열기 · 외부 링크) → 설치 시트를 한 번 자동으로 열어 준다.
+    if (isInstallLanding()) {
+      setTimeout(function () {
+        if (detectStandalone()) return;
+        var sheetNow = document.getElementById("dpSheet");
+        if (sheetNow && sheetNow.classList.contains("open")) return;
+        if (api.isIOS) openSheet("ios");
+        else openSheet("install");
+      }, 400);
     }
   }
 

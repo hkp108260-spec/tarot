@@ -29,7 +29,7 @@
   - 첫 방문 시 `Notification.requestPermission()` **자동 호출 없음** — 스위치를 직접 눌렀을 때만 권한 요청.
   - **iOS Safari(홈 화면 추가 전)**: 권한 요청 대신 3단계 안내 바텀시트(공유 → 홈 화면에 추가 → 알림 켜기 · iOS 16.4+).
   - **권한 거부(denied)**: 브라우저 설정에서 허용으로 바꾸는 1줄 안내.
-  - **Android/PC Chrome `beforeinstallprompt`**: 선택형 `📲 홈 화면에 추가` 버튼만 노출(자동 팝업 없음).
+  - **`📲 홈 화면에 추가` 항상 노출(standalone PWA로 이미 설치돼 실행 중일 때만 자동 숨김)**: 홈 화면 `아침 타로 알림` 카드 바로 아래 컴팩트 버튼 바 + 알림 시트 안(4개 언어). 클릭 시 환경별 스마트 분기 — `beforeinstallprompt` 준비됨(Android/PC Chrome 등)은 즉시 `prompt()` 원탭 설치, Android 인앱/WebView(카카오·인스타·네이버·Facebook·`; wv)` 등)는 `intent://tarot.bbsaju.com/?install=1#Intent;scheme=https;package=com.android.chrome;...` `크롬으로 바로 열기 →` 시트, 일반 Android/PC Chrome(prompt 없음)은 `⋮ → 홈 화면에 추가(또는 앱 설치)` 2줄 안내, iOS Safari/인앱은 기존 3단계 시트. `?install=1`로 진입하면 설치 시트가 열리고 `beforeinstallprompt`가 도착하면 `📲 지금 바로 추가하기` 버튼이 활성화됩니다(자동 권한 팝업 0).
   - **알림 시간 선택**: `07:00 · 08:00(기본) · 09:00 · 10:00 · 12:00 · 18:00 · 20:00 · 21:00`(KST) 중 파스텔 `<select>`로 고르며 **홈 카드 · 결과 하단 · 계정 메뉴 · 켠 뒤 시트**에 있습니다. `localStorage.tarot_daily_push_hour`에 저장되어 새로고침에도 유지되고, 카드 부제(`매일 오전 8:00 · …`)에 즉시 반영되며, `register_push_subscription(p_send_hour)` RPC 파라미터로 서버 구독에도 그대로 전달됩니다(시간을 바꾸면 켜 둔 구독을 자동 재등록).
   - VAPID 공개 키가 비어 있으면 `pushManager.subscribe` 를 시도하지 않고 **"알림 설정이 저장되었어요. 매일 발송 서버 연결 후 자동으로 도착해요!"** 안내 + **`🔔 테스트 알림 미리보기`** 버튼(실제 알림 모양 체험).
   - `?from=daily-push`(또는 SW `TAROT_DAILY_PUSH` 메시지)로 들어오면 오늘의 타로(`#daily`)로 이동.
