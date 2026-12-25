@@ -1,8 +1,11 @@
 /* ============================================================================
  * 별별타로 (tarot.bbsaju.com) — 🔔 아침 타로 알림 (웹 푸시 + PWA)
  * ----------------------------------------------------------------------------
- *  • 매일 오전 8:00(KST) 오늘의 타로 카드 알림을 켜고/끄는 ON/OFF 스위치를
+ *  • 매일 오전 8:00(KST, 기본값) 오늘의 타로 카드 알림을 켜고/끄는 ON/OFF 스위치를
  *    홈 카드 · 결과 하단 · 계정 메뉴 안에 추가합니다. (ko / en / ja / zh)
+ *  • 알림 시간 선택(07·08(기본)·09·10·12·18·20·21시) — 홈 카드 · 결과 하단 ·
+ *    계정 메뉴 · 켠 뒤 시트에서 고르며 localStorage(tarot_daily_push_hour)에 저장,
+ *    부제에 즉시 반영하고 register_push_subscription(p_send_hour) 로 서버에 보냅니다.
  *  • 절대 첫 방문 시 Notification.requestPermission() 을 자동 호출하지 않습니다.
  *    사용자가 스위치를 직접 눌렀을 때만 권한을 요청합니다.
  *  • iOS Safari(홈 화면 추가 전)에서는 권한 요청 대신 3단계 홈 화면 추가 안내를
@@ -25,15 +28,23 @@
    *    비어 있으면 "로컬 설정 저장 + 테스트 미리보기" 모드로 동작합니다.
    * ──────────────────────────────────────────────────────────────────────── */
   var VAPID_PUBLIC_KEY_DEFAULT = "";
-  var SEND_HOUR = 8;
-  var STORE_KEY = "tarot_daily_push";
+  var SEND_HOUR = 8;                        // 기본 알림 시간(시, KST)
+  var STORE_KEY = "tarot_daily_push";       // ON/OFF ("1")
+  var HOUR_STORE_KEY = "tarot_daily_push_hour";
+  var HOUR_OPTIONS = [7, 8, 9, 10, 12, 18, 20, 21];
+  var HOUR_LABELS = {
+    ko: { 7: "오전 7:00", 8: "오전 8:00", 9: "오전 9:00", 10: "오전 10:00", 12: "낮 12:00", 18: "오후 6:00", 20: "오후 8:00", 21: "오후 9:00" },
+    en: { 7: "7:00 AM", 8: "8:00 AM", 9: "9:00 AM", 10: "10:00 AM", 12: "12:00 PM", 18: "6:00 PM", 20: "8:00 PM", 21: "9:00 PM" },
+    ja: { 7: "午前7:00", 8: "午前8:00", 9: "午前9:00", 10: "午前10:00", 12: "昼12:00", 18: "午後6:00", 20: "午後8:00", 21: "午後9:00" },
+    zh: { 7: "上午 7:00", 8: "上午 8:00", 9: "上午 9:00", 10: "上午 10:00", 12: "中午 12:00", 18: "下午 6:00", 20: "下午 8:00", 21: "下午 9:00" }
+  };
   var SW_FILE = "sw.js";
 
   var overrideCfg = (typeof window !== "undefined" && window.TAROT_PUSH_CONFIG) || {};
   var VAPID_PUBLIC_KEY = String(overrideCfg.vapidPublicKey != null ? overrideCfg.vapidPublicKey : VAPID_PUBLIC_KEY_DEFAULT).trim();
 
   var api = {
-    version: "1.0.0",
+    version: "1.1.0",
     supported: false,
     isIOS: false,
     isStandalone: false,
@@ -41,7 +52,8 @@
     lastSheet: "",
     lastTest: null,
     lastTurnOn: null,
-    lastInstall: null
+    lastInstall: null,
+    sendHour: SEND_HOUR
   };
   if (typeof window !== "undefined") window.TarotPush = api;
 
@@ -65,13 +77,16 @@
     ko: {
       title: "아침 타로 알림",
       stateOn: "ON", stateOff: "OFF",
-      homeSub: "매일 오전 8:00 · 오늘의 타로 카드를 무료로 보내 드려요",
-      homeSubOn: "매일 오전 8:00 · 오늘의 타로 카드가 도착해요",
-      resSub: "매일 오전 8:00 · 오늘의 타로 카드를 받아 보세요",
-      resSubOn: "매일 오전 8:00 · 오늘의 타로가 도착해요",
+      homeSub: "매일 {time} · 오늘의 타로 카드를 무료로 보내 드려요",
+      homeSubOn: "매일 {time} · 오늘의 타로 카드가 도착해요",
+      resSub: "매일 {time} · 오늘의 타로 카드를 받아 보세요",
+      resSubOn: "매일 {time} · 오늘의 타로가 도착해요",
       menuTitle: "🔔 아침 타로 알림",
-      menuSub: "매일 오전 8:00 · 언제든 OFF",
+      menuSub: "매일 {time} · 언제든 OFF",
       toggleAria: "아침 타로 알림 켜기/끄기",
+      timeLabel: "알림 시간",
+      timeAria: "알림 받을 시간 선택",
+      timeToast: "알림 시간을 {time}으로 바꿨어요",
       installBtn: "📲 홈 화면에 추가",
       installIos: "📲 홈 화면에 추가 방법",
       iosTitle: "아이폰은 홈 화면에 추가하면 알림을 받을 수 있어요",
@@ -84,7 +99,7 @@
       unsupportedTitle: "이 브라우저는 알림을 지원하지 않아요",
       unsupportedBody: "Chrome · Safari · Edge 최신 버전에서 이용해 주세요.",
       okTitleOn: "아침 타로 알림을 켰어요 🔔",
-      okBodyOn: "매일 오전 8:00에 오늘의 타로 카드를 보내 드려요. 원치 않으면 언제든 OFF 할 수 있어요.",
+      okBodyOn: "매일 {time}에 오늘의 타로 카드를 보내 드려요. 원치 않으면 언제든 OFF 할 수 있어요.",
       okTitleLocal: "알림 설정이 저장되었어요 🔔",
       okBodyLocal: "알림 설정이 저장되었어요. 매일 발송 서버 연결 후 자동으로 도착해요!",
       previewBtn: "🔔 테스트 알림 미리보기",
@@ -95,7 +110,7 @@
       testSent: "테스트 알림을 보냈어요! 🔔",
       testFail: "알림을 표시할 수 없어요. 브라우저 알림 권한을 확인해 주세요.",
       onToast: "아침 타로 알림을 켰어요 🔔",
-      onToastLocal: "알림 설정이 저장됐어요 · 서버 연결 후 매일 8:00에 도착해요",
+      onToastLocal: "알림 설정이 저장됐어요 · 서버 연결 후 매일 {time}에 도착해요",
       offToast: "아침 타로 알림을 껐어요 · 언제든 다시 켤 수 있어요",
       needGrant: "알림 권한을 허용해야 알림을 받을 수 있어요",
       subFailed: "알림 등록에 실패했어요. 잠시 후 다시 시도해 주세요.",
@@ -104,13 +119,16 @@
     en: {
       title: "Morning Tarot Alert",
       stateOn: "ON", stateOff: "OFF",
-      homeSub: "Every day 8:00 AM · Get today's tarot card for free",
-      homeSubOn: "Every day 8:00 AM · Today's tarot card is on its way",
-      resSub: "Every day 8:00 AM · Get today's tarot card",
-      resSubOn: "Every day 8:00 AM · Today's tarot is on its way",
+      homeSub: "Every day {time} · Get today's tarot card for free",
+      homeSubOn: "Every day {time} · Today's tarot card is on its way",
+      resSub: "Every day {time} · Get today's tarot card",
+      resSubOn: "Every day {time} · Today's tarot is on its way",
       menuTitle: "🔔 Morning Tarot Alert",
-      menuSub: "Daily 8:00 AM · Turn off anytime",
+      menuSub: "Daily {time} · Turn off anytime",
       toggleAria: "Turn morning tarot alerts on or off",
+      timeLabel: "Alert time",
+      timeAria: "Choose alert time",
+      timeToast: "Alert time set to {time}",
       installBtn: "📲 Add to Home Screen",
       installIos: "📲 How to add to Home Screen",
       iosTitle: "On iPhone, add to Home Screen to get alerts",
@@ -123,7 +141,7 @@
       unsupportedTitle: "This browser doesn't support notifications",
       unsupportedBody: "Please use a recent version of Chrome, Safari or Edge.",
       okTitleOn: "Morning tarot alerts are on 🔔",
-      okBodyOn: "We'll send today's tarot card every day at 8:00 AM. You can turn it off anytime.",
+      okBodyOn: "We'll send today's tarot card every day at {time}. You can turn it off anytime.",
       okTitleLocal: "Alert setting saved 🔔",
       okBodyLocal: "Your alert setting is saved. It will arrive automatically once the daily sending server is connected!",
       previewBtn: "🔔 Preview a test notification",
@@ -134,7 +152,7 @@
       testSent: "Test notification sent! 🔔",
       testFail: "Couldn't show the notification. Please check your browser notification permission.",
       onToast: "Morning tarot alerts are on 🔔",
-      onToastLocal: "Setting saved · arrives daily at 8:00 once the server is connected",
+      onToastLocal: "Setting saved · arrives daily at {time} once the server is connected",
       offToast: "Morning tarot alerts are off · turn them back on anytime",
       needGrant: "Please allow notifications to receive alerts",
       subFailed: "Couldn't register for alerts. Please try again shortly.",
@@ -143,13 +161,16 @@
     ja: {
       title: "朝のタロット通知",
       stateOn: "ON", stateOff: "OFF",
-      homeSub: "毎朝8:00 · 今日のタロットカードを無料でお届け",
-      homeSubOn: "毎朝8:00 · 今日のタロットカードが届きます",
-      resSub: "毎朝8:00 · 今日のタロットカードを受け取る",
-      resSubOn: "毎朝8:00 · 今日のタロットが届きます",
+      homeSub: "毎日 {time} · 今日のタロットカードを無料でお届け",
+      homeSubOn: "毎日 {time} · 今日のタロットカードが届きます",
+      resSub: "毎日 {time} · 今日のタロットカードを受け取る",
+      resSubOn: "毎日 {time} · 今日のタロットが届きます",
       menuTitle: "🔔 朝のタロット通知",
-      menuSub: "毎朝8:00 · いつでもOFF",
+      menuSub: "毎日 {time} · いつでもOFF",
       toggleAria: "朝のタロット通知のオン・オフ",
+      timeLabel: "通知時間",
+      timeAria: "通知を受け取る時間を選択",
+      timeToast: "通知時間を {time} に変更しました",
       installBtn: "📲 ホーム画面に追加",
       installIos: "📲 ホーム画面への追加方法",
       iosTitle: "iPhoneはホーム画面に追加すると通知を受け取れます",
@@ -162,7 +183,7 @@
       unsupportedTitle: "このブラウザは通知に対応していません",
       unsupportedBody: "Chrome · Safari · Edge の最新版をご利用ください。",
       okTitleOn: "朝のタロット通知をオンにしました 🔔",
-      okBodyOn: "毎朝8:00に今日のタロットカードをお届けします。いつでもOFFにできます。",
+      okBodyOn: "毎日 {time}に今日のタロットカードをお届けします。いつでもOFFにできます。",
       okTitleLocal: "通知設定を保存しました 🔔",
       okBodyLocal: "通知設定を保存しました。毎日の配信サーバーが接続されると自動的に届きます！",
       previewBtn: "🔔 テスト通知をプレビュー",
@@ -173,7 +194,7 @@
       testSent: "テスト通知を送りました！ 🔔",
       testFail: "通知を表示できませんでした。ブラウザの通知権限を確認してください。",
       onToast: "朝のタロット通知をオンにしました 🔔",
-      onToastLocal: "設定を保存しました · サーバー接続後、毎朝8:00に届きます",
+      onToastLocal: "設定を保存しました · サーバー接続後、毎日 {time}に届きます",
       offToast: "朝のタロット通知をオフにしました · いつでも再オンできます",
       needGrant: "通知を許可すると受け取れます",
       subFailed: "通知の登録に失敗しました。しばらくしてからお試しください。",
@@ -182,13 +203,16 @@
     zh: {
       title: "早晨塔羅通知",
       stateOn: "ON", stateOff: "OFF",
-      homeSub: "每日上午 8:00 · 免費傳送今日塔羅卡",
-      homeSubOn: "每日上午 8:00 · 今日塔羅卡即將送達",
-      resSub: "每日上午 8:00 · 接收今日塔羅卡",
-      resSubOn: "每日上午 8:00 · 今日塔羅即將送達",
+      homeSub: "每日 {time} · 免費傳送今日塔羅卡",
+      homeSubOn: "每日 {time} · 今日塔羅卡即將送達",
+      resSub: "每日 {time} · 接收今日塔羅卡",
+      resSubOn: "每日 {time} · 今日塔羅即將送達",
       menuTitle: "🔔 早晨塔羅通知",
-      menuSub: "每日上午 8:00 · 隨時OFF",
+      menuSub: "每日 {time} · 隨時OFF",
       toggleAria: "開啟或關閉早晨塔羅通知",
+      timeLabel: "通知時間",
+      timeAria: "選擇接收通知的時間",
+      timeToast: "已將通知時間改為 {time}",
       installBtn: "📲 加入主畫面",
       installIos: "📲 加入主畫面方法",
       iosTitle: "iPhone 加入主畫面後即可收到通知",
@@ -201,7 +225,7 @@
       unsupportedTitle: "此瀏覽器不支援通知",
       unsupportedBody: "請使用最新版 Chrome · Safari · Edge。",
       okTitleOn: "已開啟早晨塔羅通知 🔔",
-      okBodyOn: "每日上午 8:00 會傳送今日塔羅卡，隨時可關閉。",
+      okBodyOn: "每日 {time} 會傳送今日塔羅卡，隨時可關閉。",
       okTitleLocal: "已儲存通知設定 🔔",
       okBodyLocal: "通知設定已儲存，每日發送伺服器連接後就會自動送達！",
       previewBtn: "🔔 預覽測試通知",
@@ -212,7 +236,7 @@
       testSent: "已傳送測試通知！ 🔔",
       testFail: "無法顯示通知，請確認瀏覽器的通知權限。",
       onToast: "已開啟早晨塔羅通知 🔔",
-      onToastLocal: "已儲存設定 · 伺服器連接後每日 8:00 送達",
+      onToastLocal: "已儲存設定 · 伺服器連接後每日 {time} 送達",
       offToast: "已關閉早晨塔羅通知 · 隨時可重新開啟",
       needGrant: "請允許通知才能收到提醒",
       subFailed: "通知註冊失敗，請稍後再試。",
@@ -227,6 +251,27 @@
     return lang;
   }
   function tt() { return I18N[currentLang()] || I18N.ko; }
+  function hourLabel(h, lang) {
+    var map = HOUR_LABELS[lang || currentLang()] || HOUR_LABELS.ko;
+    return map[h] || map[SEND_HOUR] || "";
+  }
+  function getSendHour() {
+    var raw = null;
+    try { raw = localStorage.getItem(HOUR_STORE_KEY); } catch (e) {}
+    var h = parseInt(raw, 10);
+    if (HOUR_OPTIONS.indexOf(h) === -1) h = SEND_HOUR;
+    return h;
+  }
+  function setSendHour(h) {
+    h = parseInt(h, 10);
+    if (HOUR_OPTIONS.indexOf(h) === -1) h = SEND_HOUR;
+    try { localStorage.setItem(HOUR_STORE_KEY, String(h)); } catch (e) {}
+    api.sendHour = h;
+    return h;
+  }
+  function fmtTime(str, h) {
+    return String(str == null ? "" : str).replace(/\{time\}/g, hourLabel(h == null ? getSendHour() : h));
+  }
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
@@ -317,6 +362,16 @@
       ".dp-btn-primary{background:linear-gradient(135deg,#9FB8FF 0%,#B49BEF 100%);color:#FFFFFF;box-shadow:0 6px 16px rgba(120,120,220,.28);}",
       ".dp-btn-ghost{background:#F3F5FC;color:#4B5480;border:1.5px solid rgba(120,140,220,.22);}",
       ".dp-btn-test{background:#FFFFFF;color:#4B3F9E;border:1.5px solid rgba(124,116,216,.42);}",
+      ".dp-time-row{display:inline-flex;align-items:center;gap:4px;margin-top:4px;max-width:100%;}",
+      ".dp-time-ico{font-size:11px;line-height:1;flex:0 0 auto;}",
+      ".dp-time-label{font-size:11.5px;font-weight:800;color:#4B3F9E;white-space:nowrap;}",
+      ".dp-time-select{font-family:inherit;font-size:11.5px;font-weight:800;line-height:1.25;color:#4B3F9E;background:#F1F5FF;border:1.5px solid rgba(124,116,216,.34);border-radius:999px;padding:3px 8px;max-width:100%;cursor:pointer;box-shadow:0 2px 6px rgba(90,110,190,.08);}",
+      ".dp-time-select:focus-visible{outline:2px solid #7C74D8;outline-offset:2px;}",
+      ".dp-time-select:disabled{opacity:.55;cursor:default;}",
+      ".dp-menu .dp-time-row{margin-top:4px;}",
+      ".dp-sheet-time{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#F4F7FF;border:1px solid rgba(120,140,220,.18);}",
+      ".dp-sheet-time .dp-time-label{font-size:13px;}",
+      ".dp-sheet-time .dp-time-select{font-size:12.5px;padding:5px 24px 5px 11px;}",
       "#toast.dp-toast-top{bottom:auto;top:calc(16px + env(safe-area-inset-top));z-index:82;}"
     ].join("");
     var style = document.createElement("style");
@@ -357,10 +412,14 @@
       lastSheet: api.lastSheet,
       lastTest: api.lastTest,
       lastTurnOn: api.lastTurnOn,
+      sendHour: getSendHour(),
+      sendHourOptions: HOUR_OPTIONS.slice(),
       swRegistered: !!swRegPromise
     };
   }
   api.getState = computeState;
+  api.getSendHour = getSendHour;
+  api.setSendHour = setSendHour;
 
   function showToast(msg) {
     var el = document.getElementById("toast");
@@ -393,6 +452,7 @@
           '<span class="dp-state" id="dpHomeState" data-dp-state></span>' +
         '</span>' +
         '<span class="dp-sub" id="dpHomeSub" data-dp-sub="home"></span>' +
+        '<span class="dp-time-row" id="dpTimeRowHome"><span class="dp-time-ico" aria-hidden="true">⏰</span><select class="dp-time-select" id="dpHourHome" data-dp-hour="home"></select></span>' +
       '</span>' +
       '<button class="dp-switch" id="dpSwitchHome" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
     var anchor = document.getElementById("openVaultBtn");
@@ -423,6 +483,7 @@
           '<span class="dp-state" id="dpResState" data-dp-state></span>' +
         '</span>' +
         '<span class="dp-sub" id="dpResSub" data-dp-sub="res"></span>' +
+        '<span class="dp-time-row" id="dpTimeRowRes"><span class="dp-time-ico" aria-hidden="true">⏰</span><select class="dp-time-select" id="dpHourRes" data-dp-hour="res"></select></span>' +
       '</span>' +
       '<button class="dp-switch dp-switch-sm" id="dpSwitchRes" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
     return foot;
@@ -436,6 +497,7 @@
       '<span class="dp-menu-copy">' +
         '<span class="dp-menu-title" data-dp="menuTitle"></span>' +
         '<span class="dp-menu-sub" data-dp="menuSub"></span>' +
+        '<span class="dp-time-row" id="dpTimeRowMenu"><span class="dp-time-ico" aria-hidden="true">⏰</span><select class="dp-time-select" id="dpHourMenu" data-dp-hour="menu"></select></span>' +
       '</span>' +
       '<button class="dp-switch dp-switch-sm" id="dpSwitchMenu" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
     return sec;
@@ -488,7 +550,10 @@
     } else if (kind === "on" || kind === "local") {
       badge = "🔔";
       title = kind === "on" ? t.okTitleOn : t.okTitleLocal;
-      bodyHtml = '<p>' + esc(kind === "on" ? t.okBodyOn : t.okBodyLocal) + '</p><p class="dp-sheet-note">' + esc(t.previewNote) + '</p>';
+      bodyHtml = '<p data-dp-sheet-msg>' + esc(fmtTime(kind === "on" ? t.okBodyOn : t.okBodyLocal)) + '</p>' +
+        '<div class="dp-sheet-time"><span class="dp-time-ico" aria-hidden="true">⏰</span><span class="dp-time-label">' + esc(t.timeLabel) + '</span>' +
+        '<select class="dp-time-select" data-dp-hour="sheet"></select></div>' +
+        '<p class="dp-sheet-note">' + esc(t.previewNote) + '</p>';
       actions = '<button class="dp-btn dp-btn-test" id="dpPreviewBtn" type="button" data-dp-preview>' + esc(t.previewBtn) + '</button>' +
         '<button class="dp-btn dp-btn-ghost" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
     }
@@ -499,6 +564,7 @@
     el.querySelector("#dpSheetCloseX").setAttribute("aria-label", t.closeBtn);
     el.dataset.kind = kind;
     sheetKind = kind;
+    syncHourSelects();
     el.classList.add("open");
     api.lastSheet = kind;
     return el;
@@ -520,9 +586,30 @@
     var t = tt();
     document.querySelectorAll("[data-dp]").forEach(function (el) {
       var k = el.getAttribute("data-dp");
-      if (typeof t[k] === "string") el.textContent = t[k];
+      if (typeof t[k] === "string") el.textContent = fmtTime(t[k]);
     });
   }
+
+  /* 홈 카드 · 결과 하단 · 계정 메뉴 · 시트의 알림 시간 <select> 를 현재 언어/저장값에 맞춘다 */
+  function syncHourSelects() {
+    var lang = currentLang();
+    var t = tt();
+    var hour = getSendHour();
+    document.querySelectorAll("select[data-dp-hour]").forEach(function (sel) {
+      if (sel.dataset.dpHourLang !== lang) {
+        var html = "";
+        for (var i = 0; i < HOUR_OPTIONS.length; i++) {
+          var h = HOUR_OPTIONS[i];
+          html += '<option value="' + h + '">' + esc(hourLabel(h, lang)) + '</option>';
+        }
+        sel.innerHTML = html;
+        sel.dataset.dpHourLang = lang;
+      }
+      if (sel.value !== String(hour)) sel.value = String(hour);
+      sel.setAttribute("aria-label", t.timeAria || "Alert time");
+    });
+  }
+  api.getHourLabel = hourLabel;
 
   function render() {
     var t = tt();
@@ -547,12 +634,16 @@
 
     var homeSub = document.getElementById("dpHomeSub");
     if (homeSub) {
-      homeSub.textContent = st.on ? t.homeSubOn : (st.permission === "denied" ? t.deniedBody : t.homeSub);
+      homeSub.textContent = st.on ? fmtTime(t.homeSubOn, st.sendHour) : (st.permission === "denied" ? t.deniedBody : fmtTime(t.homeSub, st.sendHour));
     }
     var resSub = document.getElementById("dpResSub");
     if (resSub) {
-      resSub.textContent = st.on ? t.resSubOn : (st.permission === "denied" ? t.deniedBody : t.resSub);
+      resSub.textContent = st.on ? fmtTime(t.resSubOn, st.sendHour) : (st.permission === "denied" ? t.deniedBody : fmtTime(t.resSub, st.sendHour));
     }
+    document.querySelectorAll('[data-dp="menuSub"]').forEach(function (el) {
+      el.textContent = fmtTime(t.menuSub, st.sendHour);
+    });
+    syncHourSelects();
     var installBtn = document.getElementById("dpInstallBtn");
     if (installBtn) {
       var showInstall = st.installAvailable;
@@ -563,6 +654,11 @@
     if (sheetEl && sheetEl.classList.contains("open")) {
       var closeBtn = sheetEl.querySelector("#dpSheetCloseX");
       if (closeBtn) closeBtn.setAttribute("aria-label", t.closeBtn);
+      var kindNow = sheetEl.dataset.kind;
+      if (kindNow === "on" || kindNow === "local") {
+        var msgEl = sheetEl.querySelector("[data-dp-sheet-msg]");
+        if (msgEl) msgEl.textContent = fmtTime(kindNow === "on" ? t.okBodyOn : t.okBodyLocal, st.sendHour);
+      }
     }
   }
 
@@ -617,7 +713,7 @@
         p_p256dh: String(keys.p256dh || ""),
         p_auth: String(keys.auth || ""),
         p_timezone: getTimezone(),
-        p_send_hour: SEND_HOUR,
+        p_send_hour: getSendHour(),
         p_lang: currentLang()
       })).then(function (res) {
         if (res && res.error) {
@@ -892,6 +988,18 @@
     }
   }
 
+  function onDocChange(e) {
+    var target = e.target;
+    if (!target || !target.matches || !target.matches("select[data-dp-hour]")) return;
+    var h = setSendHour(target.value);
+    render();
+    try { showToast(fmtTime(tt().timeToast, h)); } catch (err) {}
+    // 켜 둔 상태이고 VAPID 키가 있으면 서버 구독의 send_hour 도 바로 갱신
+    if (VAPID_PUBLIC_KEY && computeState().on) {
+      Promise.resolve().then(function () { return syncExistingSubscription(); }).catch(function () {});
+    }
+  }
+
   function onDocKeydown(e) {
     if (e.key !== "Escape") return;
     var sheet = document.getElementById("dpSheet");
@@ -967,6 +1075,7 @@
 
   function bindEvents() {
     document.addEventListener("click", onDocClick, true);
+    document.addEventListener("change", onDocChange, true);
     document.addEventListener("keydown", onDocKeydown, true);
     document.addEventListener("bbsaju-auth-change", function () {
       setTimeout(function () { ensureMenuSection(); applyTexts(); render(); }, 0);
