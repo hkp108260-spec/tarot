@@ -8,10 +8,11 @@
  *  • v2: 진한 보라 바탕 앱 아이콘(icons/*-v2.png)으로 교체 — HTML 캐시 이름도 갱신.
  *  • v3: 알림 ON 스위치 먹통 수정(push-client-patch.js v1.2.0) 배포에 맞춰 캐시 갱신.
  *  • v4: 실제 웹 푸시 서버 연결(VAPID 공개키 반영) 배포에 맞춰 HTML 캐시 이름 갱신.
+ *  • v5: 🔠 큰 글씨 모드(홈 3×2 → 2×3 · localStorage.tarot_large_text) 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • push 이벤트 → 알림 표시, notificationclick → 열린 창 포커스 또는 새 창.
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v4";
-const HTML_CACHE = "tarot-html-v4";
+const SW_VERSION = "tarot-sw-v5";
+const HTML_CACHE = "tarot-html-v5";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
