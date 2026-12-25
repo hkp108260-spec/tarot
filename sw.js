@@ -1,0 +1,161 @@
+/* ============================================================================
+ * 별별타로 (tarot.bbsaju.com) — Service Worker (PWA + 매일 아침 타로 웹 푸시)
+ * ----------------------------------------------------------------------------
+ *  • HTML(내비게이션)은 반드시 Network-First — 캐시 때문에 수정본이 안 보이는
+ *    일을 막고, 오프라인일 때만 마지막으로 받아 둔 HTML로 폴백합니다.
+ *  • 정적 파일(아이콘/매니페스트/카드 이미지)은 브라우저 기본 처리에 맡깁니다
+ *    (SW가 가로채지 않아 기존 캐시·로딩 동작을 건드리지 않음).
+ *  • push 이벤트 → 알림 표시, notificationclick → 열린 창 포커스 또는 새 창.
+ * ========================================================================== */
+const SW_VERSION = "tarot-sw-v1";
+const HTML_CACHE = "tarot-html-v1";
+const HTML_NETWORK_TIMEOUT_MS = 6000;
+
+self.addEventListener("install", () => {
+  // 새 버전을 바로 대기열에 올림
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((k) => (k.startsWith("tarot-html-") || k.startsWith("tarot-sw-")) && k !== HTML_CACHE)
+            .map((k) => caches.delete(k))
+        );
+      } catch (e) {}
+      try { await self.clients.claim(); } catch (e) {}
+    })()
+  );
+});
+
+function isHTMLRequest(request, url) {
+  if (request.mode === "navigate") return true;
+  const accept = request.headers.get("accept") || "";
+  if (accept.includes("text/html")) return true;
+  return url.pathname === "/" || url.pathname.endsWith("/") || url.pathname.endsWith(".html");
+}
+
+async function networkFirstHTML(request) {
+  const cache = await caches.open(HTML_CACHE);
+  const TIMEOUT = "__TIMEOUT__";
+
+  // 네트워크가 항상 우선 — 성공한 응답만 캐시에 보관
+  const networkPromise = fetch(request).then((res) => {
+    if (res && res.ok && res.type === "basic") {
+      try { cache.put(request, res.clone()); } catch (e) {}
+    }
+    return res;
+  });
+  networkPromise.catch(() => {}); // 타임아웃으로 캐시를 먼저 돌려준 뒤 생길 수 있는 unhandled rejection 방지
+
+  const cacheLookup = cache.match(request).then((cached) => {
+    if (cached) return cached;
+    return cache.match("/index.html").then((idx) => idx || cache.match("/"));
+  }).catch(() => null);
+
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(TIMEOUT), HTML_NETWORK_TIMEOUT_MS));
+
+  try {
+    const winner = await Promise.race([networkPromise, timeout]);
+    if (winner !== TIMEOUT) return winner;
+    // 네트워크가 아주 느릴 때만 캐시로 먼저 응답 (오프라인·불안정 대비)
+    const cached = await cacheLookup;
+    if (cached) return cached;
+    return await networkPromise;
+  } catch (e) {
+    const cached = await cacheLookup;
+    if (cached) return cached;
+  }
+  return new Response(
+    "<!doctype html><meta charset=\"utf-8\"><title>별별타로</title><body style=\"font-family:sans-serif;text-align:center;padding:40px\">오프라인 상태예요. 연결 후 다시 열어 주세요 🌙</body>",
+    { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
+  );
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  let url;
+  try { url = new URL(request.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return; // CDN·Supabase 등 외부 요청은 그대로 통과
+  if (isHTMLRequest(request, url)) {
+    event.respondWith(networkFirstHTML(request));
+  }
+  // 그 외 정적 파일은 SW가 가로채지 않음
+});
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * Web Push
+ * ────────────────────────────────────────────────────────────────────────── */
+const DEFAULT_PUSH = {
+  title: "오늘의 타로 카드가 도착했어요 🃏",
+  body: "오늘 하루의 흐름을 확인해 보세요 ✨",
+  url: "/?from=daily-push",
+  tag: "tarot-daily",
+  icon: "/icons/icon-192.png",
+  badge: "/icons/badge-72.png"
+};
+
+function normalizePushPayload(raw) {
+  const out = Object.assign({}, DEFAULT_PUSH);
+  if (!raw) return out;
+  try {
+    const data = raw.json();
+    if (data && typeof data === "object") {
+      if (typeof data.title === "string" && data.title) out.title = data.title;
+      if (typeof data.body === "string" && data.body) out.body = data.body;
+      if (typeof data.url === "string" && data.url) out.url = data.url;
+      if (typeof data.tag === "string" && data.tag) out.tag = data.tag;
+      if (typeof data.icon === "string" && data.icon) out.icon = data.icon;
+      if (typeof data.badge === "string" && data.badge) out.badge = data.badge;
+    }
+  } catch (e) {
+    try {
+      const text = raw.text();
+      if (text) out.body = text;
+    } catch (e2) {}
+  }
+  return out;
+}
+
+self.addEventListener("push", (event) => {
+  const payload = normalizePushPayload(event.data);
+  const target = new URL(payload.url, self.location.origin).href;
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: payload.icon,
+      badge: payload.badge,
+      tag: payload.tag,
+      renotify: true,
+      data: { url: target, from: "daily-push" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const rawUrl = (event.notification.data && event.notification.data.url) || DEFAULT_PUSH.url;
+  const target = new URL(rawUrl, self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      try {
+        const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        for (const win of wins) {
+          if (new URL(win.url).origin === self.location.origin) {
+            try { await win.focus(); } catch (e) {}
+            try { win.postMessage({ type: "TAROT_DAILY_PUSH", url: target }); } catch (e) {}
+            return;
+          }
+        }
+        await self.clients.openWindow(target);
+      } catch (e) {
+        try { await self.clients.openWindow(target); } catch (e2) {}
+      }
+    })()
+  );
+});

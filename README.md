@@ -19,7 +19,20 @@
 - **뒤로가기(Android Back)** — 홈→리딩 진입 시 `history.pushState({ view:'page', page:<mode> }, '', '#<mode>')`, `popstate`에서 모달/시트가 열려 있으면 먼저 닫고(현재 화면 유지), 아니면 홈으로 복귀합니다. `← 홈`은 `history.back()`을 사용하며, 로드 시 `replaceState({ view:'home' })`·`#mode` 딥링크를 처리합니다(샌드박스 iframe에서도 try/catch로 안전).
 - **로그인 리다이렉트 콜백 보호** — Supabase OAuth·매직링크 복귀 URL의 해시(`#access_token=…`, `#refresh_token=…`, `#error=…`)나 PKCE 쿼리(`?code=…`)가 남아 있으면 시작 라우터가 `replaceState`/`pushState`로 URL을 덮어쓰지 않고, supabase-js(`auth-client-patch.js`)가 토큰을 읽어 세션을 만든 뒤에 `cleanUrl()` → `BBSajuAfterAuthUrlClean()`으로 정리합니다.
 - SNS·검색 미리보기용 `og-image.png`(1200×630) · `favicon.png`(192×192) · GitHub Pages 커스텀 도메인용 `CNAME`(`tarot.bbsaju.com`)
-- 정적 파일 구성(`index.html`, `auth-client-patch.js`, `og-image.png`, `favicon.png`, `tarot-icon.png`, `cardback.png`, `cards/rws/` 78 WebP + `ATTRIBUTION.md`, `cards/lenormand/` 36 WebP + `ATTRIBUTION.md`, `CNAME`, `README.md`)이라 GitHub Pages에 그대로 올리면 배포 끝 (favicon도 새 상징그림으로 교체)
+- 정적 파일 구성(`index.html`, `auth-client-patch.js`, `ai-client-patch.js`, `push-client-patch.js`, `manifest.webmanifest`, `sw.js`, `icons/`(192·512·maskable·apple-touch-icon·badge), `og-image.png`, `favicon.png`, `tarot-icon.png`, `cardback.png`, `cards/rws/` 78 WebP + `ATTRIBUTION.md`, `cards/lenormand/` 36 WebP + `ATTRIBUTION.md`, `supabase/`(서버 준비 파일), `guide/`, `CNAME`, `README.md`)이라 GitHub Pages에 그대로 올리면 배포 끝 (favicon도 새 상징그림으로 교체)
+
+## 🔔 아침 타로 알림 (웹 푸시 + PWA)
+
+- **PWA**: `manifest.webmanifest`(이름 `별별타로` · `start_url: /?source=pwa` · `display: standalone` · `theme_color/background_color: #F3F8FF` · 아이콘 192/512 + maskable 192/512/maskable, `icons/apple-touch-icon.png` 180×180) + `sw.js`(HTML은 반드시 **Network-First**, 오프라인일 때만 캐시 폴백, 정적 파일은 가로채지 않음, `push` → 알림 표시, `notificationclick` → 열린 창 포커스 또는 새 창 `/?from=daily-push`). `index.html` head 에 `manifest`·`apple-touch-icon`·`apple-mobile-web-app-*` 메타를 연결했습니다.
+- **`push-client-patch.js`** (홈 카드 · 결과 하단 · 계정 메뉴 안에 `🔔 아침 타로 알림 ON/OFF` 스위치, 4개 언어 ko/en/ja/zh):
+  - 첫 방문 시 `Notification.requestPermission()` **자동 호출 없음** — 스위치를 직접 눌렀을 때만 권한 요청.
+  - **iOS Safari(홈 화면 추가 전)**: 권한 요청 대신 3단계 안내 바텀시트(공유 → 홈 화면에 추가 → 알림 켜기 · iOS 16.4+).
+  - **권한 거부(denied)**: 브라우저 설정에서 허용으로 바꾸는 1줄 안내.
+  - **Android/PC Chrome `beforeinstallprompt`**: 선택형 `📲 홈 화면에 추가` 버튼만 노출(자동 팝업 없음).
+  - VAPID 공개 키가 비어 있으면 `pushManager.subscribe` 를 시도하지 않고 **"알림 설정이 저장되었어요. 매일 발송 서버 연결 후 자동으로 도착해요!"** 안내 + **`🔔 테스트 알림 미리보기`** 버튼(실제 알림 모양 체험).
+  - `?from=daily-push`(또는 SW `TAROT_DAILY_PUSH` 메시지)로 들어오면 오늘의 타로(`#daily`)로 이동.
+  - 오프라인 미니앱(`file://`·`pickle://`) 등 http(s)가 아닌 곳에서는 아무 UI도 바꾸지 않고 조용히 종료.
+- **서버 준비 파일(아직 배포·실행 전 · 비밀키 0건)**: `supabase/push_subscriptions.sql`(`service` 컬럼으로 별별사주·별별타로 공용 테이블 + RLS + `register_push_subscription`/`unregister_push_subscription` RPC) · `supabase/functions/send-daily-tarot-push/index.ts`(Deno Edge Function 초안) · `supabase/PUSH_SETUP.md`(VAPID 키 생성 → 공개 키 연결 → SQL 실행 → Secrets/배포 → pg_cron 매시간 스케줄).
 
 ## 로그인 · 공용 ⭐ 별 (별별사주와 같은 Supabase)
 

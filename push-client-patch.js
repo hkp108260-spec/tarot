@@ -1,0 +1,1021 @@
+/* ============================================================================
+ * 별별타로 (tarot.bbsaju.com) — 🔔 아침 타로 알림 (웹 푸시 + PWA)
+ * ----------------------------------------------------------------------------
+ *  • 매일 오전 8:00(KST) 오늘의 타로 카드 알림을 켜고/끄는 ON/OFF 스위치를
+ *    홈 카드 · 결과 하단 · 계정 메뉴 안에 추가합니다. (ko / en / ja / zh)
+ *  • 절대 첫 방문 시 Notification.requestPermission() 을 자동 호출하지 않습니다.
+ *    사용자가 스위치를 직접 눌렀을 때만 권한을 요청합니다.
+ *  • iOS Safari(홈 화면 추가 전)에서는 권한 요청 대신 3단계 홈 화면 추가 안내를
+ *    보여 줍니다. (iOS 16.4+ 홈 화면 앱에서만 웹 푸시 가능)
+ *  • Android/PC 크롬의 beforeinstallprompt 는 저장해 두었다가 선택형
+ *    '📲 홈 화면에 추가' 버튼으로만 사용합니다. (자동 팝업 금지)
+ *  • VAPID 공개 키가 아직 비어 있으면 pushManager.subscribe 를 시도하지 않고
+ *    "알림 설정이 저장되었어요. 매일 발송 서버 연결 후 자동으로 도착해요!" 안내와
+ *    함께 '🔔 테스트 알림 미리보기' 로 실제 알림 모양을 바로 체험할 수 있어요.
+ *    (공개 키만 여기에 적습니다. VAPID 비밀 키는 절대 넣지 마세요 → supabase/PUSH_SETUP.md)
+ *  • 오프라인 미니앱(file://, pickle://, SW 미지원 환경)에서는 아무 UI도 바꾸지
+ *    않고 조용히 종료합니다.
+ * ========================================================================== */
+(function () {
+  "use strict";
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 1. CONFIG
+   *    VAPID 공개 키(공개해도 안전한 값)만 넣습니다. 비밀 키는 Supabase Secret.
+   *    비어 있으면 "로컬 설정 저장 + 테스트 미리보기" 모드로 동작합니다.
+   * ──────────────────────────────────────────────────────────────────────── */
+  var VAPID_PUBLIC_KEY_DEFAULT = "";
+  var SEND_HOUR = 8;
+  var STORE_KEY = "tarot_daily_push";
+  var SW_FILE = "sw.js";
+
+  var overrideCfg = (typeof window !== "undefined" && window.TAROT_PUSH_CONFIG) || {};
+  var VAPID_PUBLIC_KEY = String(overrideCfg.vapidPublicKey != null ? overrideCfg.vapidPublicKey : VAPID_PUBLIC_KEY_DEFAULT).trim();
+
+  var api = {
+    version: "1.0.0",
+    supported: false,
+    isIOS: false,
+    isStandalone: false,
+    vapidConfigured: false,
+    lastSheet: "",
+    lastTest: null,
+    lastTurnOn: null,
+    lastInstall: null
+  };
+  if (typeof window !== "undefined") window.TarotPush = api;
+
+  /* 오프라인 미니앱 등 http(s)가 아닌 환경: 기능 비활성(기존 화면 그대로) */
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  var isHttp = location.protocol === "http:" || location.protocol === "https:";
+  if (!isHttp) {
+    api.disabledReason = "non-http";
+    return;
+  }
+
+  var ROOT = new URL("./", location.href).href;            // https://tarot.bbsaju.com/
+  var SW_URL = ROOT + SW_FILE;
+  var ICON_192 = ROOT + "icons/icon-192.png";
+  var BADGE_72 = ROOT + "icons/badge-72.png";
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 2. Localized strings (ko / en / ja / zh-Hant)
+   * ──────────────────────────────────────────────────────────────────────── */
+  var I18N = {
+    ko: {
+      title: "아침 타로 알림",
+      stateOn: "ON", stateOff: "OFF",
+      homeSub: "매일 오전 8:00 · 오늘의 타로 카드를 무료로 보내 드려요",
+      homeSubOn: "매일 오전 8:00 · 오늘의 타로 카드가 도착해요",
+      resSub: "매일 오전 8:00 · 오늘의 타로 카드를 받아 보세요",
+      resSubOn: "매일 오전 8:00 · 오늘의 타로가 도착해요",
+      menuTitle: "🔔 아침 타로 알림",
+      menuSub: "매일 오전 8:00 · 언제든 OFF",
+      toggleAria: "아침 타로 알림 켜기/끄기",
+      installBtn: "📲 홈 화면에 추가",
+      installIos: "📲 홈 화면에 추가 방법",
+      iosTitle: "아이폰은 홈 화면에 추가하면 알림을 받을 수 있어요",
+      iosBody: "Safari 하단의 공유 버튼을 눌러 홈 화면에 추가한 뒤, 홈 화면의 별별타로에서 알림을 켜 주세요.",
+      iosSteps: ["Safari 하단의 공유 버튼(⬆️)을 누르세요", "'홈 화면에 추가'를 선택하세요", "홈 화면의 별별타로를 열고 🔔 알림을 켜세요"],
+      iosNote: "iOS 16.4 이상 · 홈 화면에 추가한 별별타로(앱)에서만 알림을 켤 수 있어요.",
+      iosClose: "확인했어요",
+      deniedTitle: "브라우저에서 알림이 차단되어 있어요",
+      deniedBody: "주소창 왼쪽 사이트 설정(🔒) → 알림 → '허용'으로 바꾼 뒤 다시 켜 주세요.",
+      unsupportedTitle: "이 브라우저는 알림을 지원하지 않아요",
+      unsupportedBody: "Chrome · Safari · Edge 최신 버전에서 이용해 주세요.",
+      okTitleOn: "아침 타로 알림을 켰어요 🔔",
+      okBodyOn: "매일 오전 8:00에 오늘의 타로 카드를 보내 드려요. 원치 않으면 언제든 OFF 할 수 있어요.",
+      okTitleLocal: "알림 설정이 저장되었어요 🔔",
+      okBodyLocal: "알림 설정이 저장되었어요. 매일 발송 서버 연결 후 자동으로 도착해요!",
+      previewBtn: "🔔 테스트 알림 미리보기",
+      previewNote: "버튼을 누르면 1초 안에 실제 알림 모양으로 미리 보여 드려요.",
+      closeBtn: "확인",
+      testTitle: "오늘의 타로 카드가 도착했어요 🃏",
+      testBody: "오늘 하루의 흐름을 확인해 보세요 ✨ (테스트 미리보기)",
+      testSent: "테스트 알림을 보냈어요! 🔔",
+      testFail: "알림을 표시할 수 없어요. 브라우저 알림 권한을 확인해 주세요.",
+      onToast: "아침 타로 알림을 켰어요 🔔",
+      onToastLocal: "알림 설정이 저장됐어요 · 서버 연결 후 매일 8:00에 도착해요",
+      offToast: "아침 타로 알림을 껐어요 · 언제든 다시 켤 수 있어요",
+      needGrant: "알림 권한을 허용해야 알림을 받을 수 있어요",
+      subFailed: "알림 등록에 실패했어요. 잠시 후 다시 시도해 주세요.",
+      installed: "홈 화면에 추가했어요! 📲"
+    },
+    en: {
+      title: "Morning Tarot Alert",
+      stateOn: "ON", stateOff: "OFF",
+      homeSub: "Every day 8:00 AM · Get today's tarot card for free",
+      homeSubOn: "Every day 8:00 AM · Today's tarot card is on its way",
+      resSub: "Every day 8:00 AM · Get today's tarot card",
+      resSubOn: "Every day 8:00 AM · Today's tarot is on its way",
+      menuTitle: "🔔 Morning Tarot Alert",
+      menuSub: "Daily 8:00 AM · Turn off anytime",
+      toggleAria: "Turn morning tarot alerts on or off",
+      installBtn: "📲 Add to Home Screen",
+      installIos: "📲 How to add to Home Screen",
+      iosTitle: "On iPhone, add to Home Screen to get alerts",
+      iosBody: "Tap the Share button at the bottom of Safari to add it to your Home Screen, then turn on alerts inside the Byeolbyeol Tarot app.",
+      iosSteps: ["Tap the Share button (⬆️) at the bottom of Safari", "Choose 'Add to Home Screen'", "Open Byeolbyeol Tarot from your Home Screen and turn on 🔔 alerts"],
+      iosNote: "iOS 16.4+ · Alerts can only be turned on in the Byeolbyeol Tarot app added to your Home Screen.",
+      iosClose: "Got it",
+      deniedTitle: "Notifications are blocked in your browser",
+      deniedBody: "Tap the site settings (🔒) left of the address bar → Notifications → Allow, then turn it on again.",
+      unsupportedTitle: "This browser doesn't support notifications",
+      unsupportedBody: "Please use a recent version of Chrome, Safari or Edge.",
+      okTitleOn: "Morning tarot alerts are on 🔔",
+      okBodyOn: "We'll send today's tarot card every day at 8:00 AM. You can turn it off anytime.",
+      okTitleLocal: "Alert setting saved 🔔",
+      okBodyLocal: "Your alert setting is saved. It will arrive automatically once the daily sending server is connected!",
+      previewBtn: "🔔 Preview a test notification",
+      previewNote: "Tap to see a real notification within a second.",
+      closeBtn: "OK",
+      testTitle: "Today's tarot card has arrived 🃏",
+      testBody: "Check today's flow ✨ (test preview)",
+      testSent: "Test notification sent! 🔔",
+      testFail: "Couldn't show the notification. Please check your browser notification permission.",
+      onToast: "Morning tarot alerts are on 🔔",
+      onToastLocal: "Setting saved · arrives daily at 8:00 once the server is connected",
+      offToast: "Morning tarot alerts are off · turn them back on anytime",
+      needGrant: "Please allow notifications to receive alerts",
+      subFailed: "Couldn't register for alerts. Please try again shortly.",
+      installed: "Added to Home Screen! 📲"
+    },
+    ja: {
+      title: "朝のタロット通知",
+      stateOn: "ON", stateOff: "OFF",
+      homeSub: "毎朝8:00 · 今日のタロットカードを無料でお届け",
+      homeSubOn: "毎朝8:00 · 今日のタロットカードが届きます",
+      resSub: "毎朝8:00 · 今日のタロットカードを受け取る",
+      resSubOn: "毎朝8:00 · 今日のタロットが届きます",
+      menuTitle: "🔔 朝のタロット通知",
+      menuSub: "毎朝8:00 · いつでもOFF",
+      toggleAria: "朝のタロット通知のオン・オフ",
+      installBtn: "📲 ホーム画面に追加",
+      installIos: "📲 ホーム画面への追加方法",
+      iosTitle: "iPhoneはホーム画面に追加すると通知を受け取れます",
+      iosBody: "Safari下の共有ボタンからホーム画面に追加し、ホーム画面の星々タロットで通知をオンにしてください。",
+      iosSteps: ["Safari下の共有ボタン(⬆️)をタップ", "「ホーム画面に追加」を選択", "ホーム画面の星々タロットを開いて🔔通知をオン"],
+      iosNote: "iOS 16.4以上 · ホーム画面に追加したアプリでのみ通知をオンにできます。",
+      iosClose: "わかりました",
+      deniedTitle: "ブラウザで通知がブロックされています",
+      deniedBody: "アドレスバー左のサイト設定(🔒) → 通知 → 「許可」に変えてから、もう一度オンにしてください。",
+      unsupportedTitle: "このブラウザは通知に対応していません",
+      unsupportedBody: "Chrome · Safari · Edge の最新版をご利用ください。",
+      okTitleOn: "朝のタロット通知をオンにしました 🔔",
+      okBodyOn: "毎朝8:00に今日のタロットカードをお届けします。いつでもOFFにできます。",
+      okTitleLocal: "通知設定を保存しました 🔔",
+      okBodyLocal: "通知設定を保存しました。毎日の配信サーバーが接続されると自動的に届きます！",
+      previewBtn: "🔔 テスト通知をプレビュー",
+      previewNote: "タップすると1秒以内に実際の通知の見た目で表示されます。",
+      closeBtn: "OK",
+      testTitle: "今日のタロットカードが届きました 🃏",
+      testBody: "今日の流れをチェックしてみましょう ✨ (テストプレビュー)",
+      testSent: "テスト通知を送りました！ 🔔",
+      testFail: "通知を表示できませんでした。ブラウザの通知権限を確認してください。",
+      onToast: "朝のタロット通知をオンにしました 🔔",
+      onToastLocal: "設定を保存しました · サーバー接続後、毎朝8:00に届きます",
+      offToast: "朝のタロット通知をオフにしました · いつでも再オンできます",
+      needGrant: "通知を許可すると受け取れます",
+      subFailed: "通知の登録に失敗しました。しばらくしてからお試しください。",
+      installed: "ホーム画面に追加しました！ 📲"
+    },
+    zh: {
+      title: "早晨塔羅通知",
+      stateOn: "ON", stateOff: "OFF",
+      homeSub: "每日上午 8:00 · 免費傳送今日塔羅卡",
+      homeSubOn: "每日上午 8:00 · 今日塔羅卡即將送達",
+      resSub: "每日上午 8:00 · 接收今日塔羅卡",
+      resSubOn: "每日上午 8:00 · 今日塔羅即將送達",
+      menuTitle: "🔔 早晨塔羅通知",
+      menuSub: "每日上午 8:00 · 隨時OFF",
+      toggleAria: "開啟或關閉早晨塔羅通知",
+      installBtn: "📲 加入主畫面",
+      installIos: "📲 加入主畫面方法",
+      iosTitle: "iPhone 加入主畫面後即可收到通知",
+      iosBody: "點 Safari 下方的分享按鈕加入主畫面，再從主畫面的星辰塔羅開啟通知。",
+      iosSteps: ["點 Safari 下方的分享按鈕(⬆️)", "選擇「加入主畫面」", "從主畫面開啟星辰塔羅並開啟🔔通知"],
+      iosNote: "iOS 16.4 以上 · 只有加入主畫面的星辰塔羅 App 才能開啟通知。",
+      iosClose: "知道了",
+      deniedTitle: "瀏覽器已封鎖通知",
+      deniedBody: "點網址列左側的網站設定(🔒) → 通知 → 改為「允許」後再開啟一次。",
+      unsupportedTitle: "此瀏覽器不支援通知",
+      unsupportedBody: "請使用最新版 Chrome · Safari · Edge。",
+      okTitleOn: "已開啟早晨塔羅通知 🔔",
+      okBodyOn: "每日上午 8:00 會傳送今日塔羅卡，隨時可關閉。",
+      okTitleLocal: "已儲存通知設定 🔔",
+      okBodyLocal: "通知設定已儲存，每日發送伺服器連接後就會自動送達！",
+      previewBtn: "🔔 預覽測試通知",
+      previewNote: "按下後一秒內會以真實通知樣式顯示。",
+      closeBtn: "確認",
+      testTitle: "今日塔羅卡已送達 🃏",
+      testBody: "看看今天的運勢吧 ✨（測試預覽）",
+      testSent: "已傳送測試通知！ 🔔",
+      testFail: "無法顯示通知，請確認瀏覽器的通知權限。",
+      onToast: "已開啟早晨塔羅通知 🔔",
+      onToastLocal: "已儲存設定 · 伺服器連接後每日 8:00 送達",
+      offToast: "已關閉早晨塔羅通知 · 隨時可重新開啟",
+      needGrant: "請允許通知才能收到提醒",
+      subFailed: "通知註冊失敗，請稍後再試。",
+      installed: "已加入主畫面！ 📲"
+    }
+  };
+
+  function currentLang() {
+    var lang = "ko";
+    try { lang = localStorage.getItem("tarot_lang") || localStorage.getItem("saju_lang") || "ko"; } catch (e) {}
+    if (!I18N[lang]) lang = "ko";
+    return lang;
+  }
+  function tt() { return I18N[currentLang()] || I18N.ko; }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 3. Environment detection
+   * ──────────────────────────────────────────────────────────────────────── */
+  function detectIOS() {
+    var ua = navigator.userAgent || "";
+    var iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
+    // iPadOS 13+ 는 Mac UA 를 쓰지만 터치가 있음 → 위 조건으로 잡힘
+    return !!iOS;
+  }
+  function detectStandalone() {
+    try {
+      if (window.navigator.standalone === true) return true;
+      if (typeof window.matchMedia === "function") {
+        if (window.matchMedia("(display-mode: standalone)").matches) return true;
+        if (window.matchMedia("(display-mode: minimal-ui)").matches) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  function detectSupported() {
+    return (typeof window.Notification === "function" || typeof window.Notification === "object") &&
+      !!window.Notification && "serviceWorker" in navigator && "PushManager" in window;
+  }
+
+  api.isIOS = detectIOS();
+  api.isStandalone = detectStandalone();
+  api.supported = detectSupported();
+  api.vapidConfigured = !!VAPID_PUBLIC_KEY;
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 4. Styles
+   * ──────────────────────────────────────────────────────────────────────── */
+  function injectStyles() {
+    if (document.getElementById("tarotPushStyles")) return;
+    var css = [
+      ".dp-card{width:100%;display:flex;align-items:center;gap:12px;margin-top:10px;padding:11px 14px;border-radius:18px;border:1.5px solid rgba(110,130,210,0.28);background:linear-gradient(135deg,#FFFFFF 0%,#EAF3FF 55%,#F0EAFF 100%);box-shadow:0 6px 16px rgba(80,100,170,0.10);font-family:inherit;position:relative;}",
+      ".dp-ico{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:#EDF3FF;display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1;transition:background .18s ease;}",
+      ".dp-ico.on{background:#FFF2D2;}",
+      ".dp-copy{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;}",
+      ".dp-title-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
+      ".dp-title{font-family:Jua,Pretendard,sans-serif;font-size:16.5px;color:#2E3A72;line-height:1.2;}",
+      ".dp-state{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:#E9EEFB;color:#7B86AD;white-space:nowrap;letter-spacing:.02em;}",
+      ".dp-state.on{background:#E8E1FF;color:#5B47B8;}",
+      ".dp-sub{font-size:12px;font-weight:600;color:#5E6A8E;line-height:1.35;word-break:keep-all;}",
+      ".dp-switch{position:relative;flex:0 0 auto;width:50px;height:30px;border-radius:999px;border:0;background:#D7DEEE;cursor:pointer;padding:0;transition:background .18s ease;box-shadow:inset 0 1px 3px rgba(60,80,150,.18);-webkit-appearance:none;appearance:none;}",
+      ".dp-switch::after{content:'';position:absolute;inset:-8px;}",
+      ".dp-switch[aria-checked='true']{background:linear-gradient(135deg,#8FA8FF 0%,#A48CF0 100%);}",
+      ".dp-knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(50,60,120,.28);transition:transform .18s ease;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#6E5AD0;line-height:1;}",
+      ".dp-switch[aria-checked='true'] .dp-knob{transform:translateX(20px);}",
+      ".dp-switch:focus-visible{outline:2px solid #7C74D8;outline-offset:3px;}",
+      ".dp-switch:disabled{opacity:.55;cursor:default;}",
+      ".dp-switch-sm{width:44px;height:26px;}",
+      ".dp-switch-sm .dp-knob{width:20px;height:20px;font-size:10px;}",
+      ".dp-switch-sm[aria-checked='true'] .dp-knob{transform:translateX(18px);}",
+      ".dp-install-row{display:flex;justify-content:center;margin-top:8px;}",
+      ".dp-install-btn{display:none;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(124,116,216,.42);background:#FFFFFF;color:#4B3F9E;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(90,110,190,.10);}",
+      ".dp-install-btn.show{display:inline-flex;}",
+      ".dp-install-btn:active{transform:scale(.98);}",
+      ".dp-res-foot{margin-top:16px;padding:11px 13px;border-radius:16px;border:1.5px solid rgba(110,130,210,.26);background:linear-gradient(135deg,#F4F8FF 0%,#F1ECFF 100%);display:flex;align-items:center;gap:10px;}",
+      ".dp-res-foot .dp-ico{width:34px;height:34px;flex-basis:34px;font-size:18px;background:#FFFFFF;}",
+      ".dp-res-foot .dp-title{font-size:14.5px;}",
+      ".dp-res-foot .dp-sub{font-size:11.5px;}",
+      ".dp-menu{margin-top:10px;padding:9px 10px;border-radius:12px;background:linear-gradient(135deg,#EEF5FF 0%,#F0EAFF 100%);border:1px solid rgba(124,116,216,.22);display:flex;align-items:center;gap:8px;}",
+      ".dp-menu-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}",
+      ".dp-menu-title{font-size:12.5px;font-weight:800;color:#2E3A72;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+      ".dp-menu-sub{font-size:10.5px;font-weight:600;color:#6A76A0;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+      ".dp-backdrop{position:fixed;inset:0;z-index:78;background:rgba(46,36,56,.46);display:none;align-items:flex-end;justify-content:center;}",
+      ".dp-backdrop.open{display:flex;}",
+      ".dp-sheet{width:100%;max-width:520px;background:#FFFDFF;border-radius:26px 26px 0 0;box-shadow:0 -10px 36px rgba(46,36,56,.22);padding-bottom:calc(18px + env(safe-area-inset-bottom));overflow:hidden;animation:dpSheetUp .22s ease;}",
+      "@keyframes dpSheetUp{from{transform:translateY(24px);opacity:.5}to{transform:translateY(0);opacity:1}}",
+      ".dp-sheet-head{position:relative;padding:22px 18px 16px;text-align:center;background:radial-gradient(circle at 84% 10%,rgba(214,226,255,.92) 0%,transparent 55%),radial-gradient(circle at 12% 24%,rgba(226,214,255,.86) 0%,transparent 55%),linear-gradient(180deg,#F7FAFF 0%,#EEEBFF 100%);}",
+      ".dp-sheet-badge{font-size:34px;line-height:1;display:block;}",
+      ".dp-sheet-title{margin:8px 0 0;font-family:Jua,Pretendard,sans-serif;font-size:19px;line-height:1.3;color:#2E3A72;}",
+      ".dp-sheet-close{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:999px;border:0;background:#FFFFFF;color:#4B4E6E;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(80,100,170,.14);}",
+      ".dp-sheet-body{padding:16px 20px 4px;font-size:13.5px;line-height:1.65;color:#4E5675;}",
+      ".dp-sheet-body p{margin:0 0 10px;}",
+      ".dp-steps{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;}",
+      ".dp-step{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:#F4F7FF;border:1px solid rgba(120,140,220,.18);font-size:13px;font-weight:700;color:#33406B;line-height:1.45;}",
+      ".dp-step b{flex:0 0 22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#9FB8FF,#B39DEE);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;}",
+      ".dp-sheet-note{font-size:12px;color:#7A84A6;margin:0 0 10px !important;line-height:1.5;}",
+      ".dp-sheet-actions{display:flex;flex-direction:column;gap:8px;padding:8px 20px 0;}",
+      ".dp-btn{min-height:46px;border-radius:14px;border:0;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;padding:0 14px;}",
+      ".dp-btn:active{transform:scale(.985);}",
+      ".dp-btn-primary{background:linear-gradient(135deg,#9FB8FF 0%,#B49BEF 100%);color:#FFFFFF;box-shadow:0 6px 16px rgba(120,120,220,.28);}",
+      ".dp-btn-ghost{background:#F3F5FC;color:#4B5480;border:1.5px solid rgba(120,140,220,.22);}",
+      ".dp-btn-test{background:#FFFFFF;color:#4B3F9E;border:1.5px solid rgba(124,116,216,.42);}",
+      "#toast.dp-toast-top{bottom:auto;top:calc(16px + env(safe-area-inset-top));z-index:82;}"
+    ].join("");
+    var style = document.createElement("style");
+    style.id = "tarotPushStyles";
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 5. State helpers
+   * ──────────────────────────────────────────────────────────────────────── */
+  var swRegPromise = null;
+  var deferredPrompt = null;
+  var busy = false;
+  var sheetKind = "";
+
+  function getPermission() {
+    try {
+      if (window.Notification && typeof window.Notification.permission === "string") return window.Notification.permission;
+    } catch (e) {}
+    return "unsupported";
+  }
+  function getStoredOn() {
+    try { return localStorage.getItem(STORE_KEY) === "1"; } catch (e) { return false; }
+  }
+  function computeState() {
+    var perm = getPermission();
+    var stored = getStoredOn();
+    return {
+      supported: api.supported,
+      permission: perm,
+      stored: stored,
+      on: !!(stored && perm === "granted"),
+      iosNeedsInstall: !!(api.isIOS && !api.isStandalone),
+      vapidConfigured: api.vapidConfigured,
+      installAvailable: !!(deferredPrompt || (api.isIOS && !api.isStandalone)),
+      sheetOpen: !!(document.getElementById("dpSheet") && document.getElementById("dpSheet").classList.contains("open")),
+      lastSheet: api.lastSheet,
+      lastTest: api.lastTest,
+      lastTurnOn: api.lastTurnOn,
+      swRegistered: !!swRegPromise
+    };
+  }
+  api.getState = computeState;
+
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    // 시트가 열려 있을 때는 버튼을 가리지 않도록 토스트를 화면 위쪽으로
+    var sheetEl = document.getElementById("dpSheet");
+    el.classList.toggle("dp-toast-top", !!(sheetEl && sheetEl.classList.contains("open")));
+    el.classList.add("show");
+    if (showToast._t) clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { el.classList.remove("show"); el.classList.remove("dp-toast-top"); }, 2400);
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 6. DOM builders
+   * ──────────────────────────────────────────────────────────────────────── */
+  function buildHomeCard() {
+    if (document.getElementById("dailyPushCard")) return;
+    var home = document.getElementById("viewHome");
+    if (!home) return;
+    var card = document.createElement("div");
+    card.className = "dp-card";
+    card.id = "dailyPushCard";
+    card.setAttribute("data-dp-card", "home");
+    card.innerHTML =
+      '<span class="dp-ico" id="dpHomeIco" aria-hidden="true">🔔</span>' +
+      '<span class="dp-copy">' +
+        '<span class="dp-title-row">' +
+          '<span class="dp-title" data-dp="title"></span>' +
+          '<span class="dp-state" id="dpHomeState" data-dp-state></span>' +
+        '</span>' +
+        '<span class="dp-sub" id="dpHomeSub" data-dp-sub="home"></span>' +
+      '</span>' +
+      '<button class="dp-switch" id="dpSwitchHome" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
+    var anchor = document.getElementById("openVaultBtn");
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(card, anchor.nextSibling);
+    } else {
+      var hist = document.getElementById("historyBox");
+      if (hist && hist.parentNode) hist.parentNode.insertBefore(card, hist);
+      else home.appendChild(card);
+    }
+
+    var row = document.createElement("div");
+    row.className = "dp-install-row";
+    row.id = "dpInstallRow";
+    row.innerHTML = '<button class="dp-install-btn" id="dpInstallBtn" type="button"></button>';
+    card.parentNode.insertBefore(row, card.nextSibling);
+  }
+
+  function buildResultsFoot() {
+    var foot = document.createElement("div");
+    foot.className = "dp-res-foot";
+    foot.id = "dailyPushResFoot";
+    foot.innerHTML =
+      '<span class="dp-ico" id="dpResIco" aria-hidden="true">🔔</span>' +
+      '<span class="dp-copy">' +
+        '<span class="dp-title-row">' +
+          '<span class="dp-title" data-dp="title"></span>' +
+          '<span class="dp-state" id="dpResState" data-dp-state></span>' +
+        '</span>' +
+        '<span class="dp-sub" id="dpResSub" data-dp-sub="res"></span>' +
+      '</span>' +
+      '<button class="dp-switch dp-switch-sm" id="dpSwitchRes" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
+    return foot;
+  }
+
+  function buildMenuSection() {
+    var sec = document.createElement("div");
+    sec.className = "dp-menu";
+    sec.id = "dpMenuSection";
+    sec.innerHTML =
+      '<span class="dp-menu-copy">' +
+        '<span class="dp-menu-title" data-dp="menuTitle"></span>' +
+        '<span class="dp-menu-sub" data-dp="menuSub"></span>' +
+      '</span>' +
+      '<button class="dp-switch dp-switch-sm" id="dpSwitchMenu" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
+    return sec;
+  }
+
+  function ensureSheet() {
+    var el = document.getElementById("dpSheet");
+    if (el) return el;
+    el = document.createElement("div");
+    el.className = "dp-backdrop";
+    el.id = "dpSheet";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-labelledby", "dpSheetTitle");
+    el.innerHTML =
+      '<div class="dp-sheet" id="dpSheetPanel">' +
+        '<div class="dp-sheet-head">' +
+          '<button class="dp-sheet-close" id="dpSheetCloseX" type="button" aria-label="닫기" data-dp-close>×</button>' +
+          '<span class="dp-sheet-badge" id="dpSheetBadge" aria-hidden="true"></span>' +
+          '<h2 class="dp-sheet-title" id="dpSheetTitle"></h2>' +
+        '</div>' +
+        '<div class="dp-sheet-body" id="dpSheetBody"></div>' +
+        '<div class="dp-sheet-actions" id="dpSheetActions"></div>' +
+      '</div>';
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function openSheet(kind) {
+    var t = tt();
+    var el = ensureSheet();
+    var badge = "🔔", title = "", bodyHtml = "", actions = "";
+    if (kind === "ios") {
+      badge = "📲";
+      title = t.iosTitle;
+      bodyHtml = '<ol class="dp-steps">' + t.iosSteps.map(function (s, i) {
+        return '<li class="dp-step"><b>' + (i + 1) + '</b><span>' + esc(s) + '</span></li>';
+      }).join("") + '</ol><p class="dp-sheet-note">' + esc(t.iosNote) + '</p>';
+      actions = '<button class="dp-btn dp-btn-primary" type="button" data-dp-close>' + esc(t.iosClose) + '</button>';
+    } else if (kind === "denied") {
+      badge = "🔕";
+      title = t.deniedTitle;
+      bodyHtml = '<p>' + esc(t.deniedBody) + '</p>';
+      actions = '<button class="dp-btn dp-btn-primary" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
+    } else if (kind === "unsupported") {
+      badge = "🌙";
+      title = t.unsupportedTitle;
+      bodyHtml = '<p>' + esc(t.unsupportedBody) + '</p>';
+      actions = '<button class="dp-btn dp-btn-primary" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
+    } else if (kind === "on" || kind === "local") {
+      badge = "🔔";
+      title = kind === "on" ? t.okTitleOn : t.okTitleLocal;
+      bodyHtml = '<p>' + esc(kind === "on" ? t.okBodyOn : t.okBodyLocal) + '</p><p class="dp-sheet-note">' + esc(t.previewNote) + '</p>';
+      actions = '<button class="dp-btn dp-btn-test" id="dpPreviewBtn" type="button" data-dp-preview>' + esc(t.previewBtn) + '</button>' +
+        '<button class="dp-btn dp-btn-ghost" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
+    }
+    el.querySelector("#dpSheetBadge").textContent = badge;
+    el.querySelector("#dpSheetTitle").textContent = title;
+    el.querySelector("#dpSheetBody").innerHTML = bodyHtml;
+    el.querySelector("#dpSheetActions").innerHTML = actions;
+    el.querySelector("#dpSheetCloseX").setAttribute("aria-label", t.closeBtn);
+    el.dataset.kind = kind;
+    sheetKind = kind;
+    el.classList.add("open");
+    api.lastSheet = kind;
+    return el;
+  }
+  function closeSheet() {
+    var el = document.getElementById("dpSheet");
+    if (el) el.classList.remove("open");
+    var toastEl = document.getElementById("toast");
+    if (toastEl) toastEl.classList.remove("dp-toast-top");
+    sheetKind = "";
+  }
+  api.openSheet = openSheet;
+  api.closeSheet = closeSheet;
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 7. Rendering
+   * ──────────────────────────────────────────────────────────────────────── */
+  function applyTexts() {
+    var t = tt();
+    document.querySelectorAll("[data-dp]").forEach(function (el) {
+      var k = el.getAttribute("data-dp");
+      if (typeof t[k] === "string") el.textContent = t[k];
+    });
+  }
+
+  function render() {
+    var t = tt();
+    var st = computeState();
+    var switches = document.querySelectorAll("#dpSwitchHome, #dpSwitchRes, #dpSwitchMenu");
+    switches.forEach(function (sw) {
+      sw.setAttribute("aria-checked", st.on ? "true" : "false");
+      sw.setAttribute("aria-label", t.toggleAria);
+      sw.setAttribute("aria-busy", busy ? "true" : "false");
+      sw.disabled = busy;
+      var knob = sw.querySelector(".dp-knob");
+      if (knob) knob.textContent = st.on ? "✓" : "";
+    });
+    document.querySelectorAll("[data-dp-state]").forEach(function (el) {
+      el.textContent = st.on ? t.stateOn : t.stateOff;
+      el.classList.toggle("on", st.on);
+    });
+    var icoHome = document.getElementById("dpHomeIco");
+    if (icoHome) icoHome.classList.toggle("on", st.on);
+    var icoRes = document.getElementById("dpResIco");
+    if (icoRes) icoRes.classList.toggle("on", st.on);
+
+    var homeSub = document.getElementById("dpHomeSub");
+    if (homeSub) {
+      homeSub.textContent = st.on ? t.homeSubOn : (st.permission === "denied" ? t.deniedBody : t.homeSub);
+    }
+    var resSub = document.getElementById("dpResSub");
+    if (resSub) {
+      resSub.textContent = st.on ? t.resSubOn : (st.permission === "denied" ? t.deniedBody : t.resSub);
+    }
+    var installBtn = document.getElementById("dpInstallBtn");
+    if (installBtn) {
+      var showInstall = st.installAvailable;
+      installBtn.classList.toggle("show", showInstall);
+      installBtn.textContent = st.iosNeedsInstall ? t.installIos : t.installBtn;
+    }
+    var sheetEl = document.getElementById("dpSheet");
+    if (sheetEl && sheetEl.classList.contains("open")) {
+      var closeBtn = sheetEl.querySelector("#dpSheetCloseX");
+      if (closeBtn) closeBtn.setAttribute("aria-label", t.closeBtn);
+    }
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 8. Service Worker / Push subscription
+   * ──────────────────────────────────────────────────────────────────────── */
+  function registerSW() {
+    if (!("serviceWorker" in navigator)) return Promise.reject(new Error("serviceWorker unsupported"));
+    if (swRegPromise) return swRegPromise;
+    swRegPromise = navigator.serviceWorker.register(SW_URL, { scope: ROOT }).then(function (reg) {
+      return reg;
+    }).catch(function (err) {
+      swRegPromise = null;
+      try { console.warn("[tarot-push] service worker register failed:", err && err.message ? err.message : err); } catch (e) {}
+      throw err;
+    });
+    return swRegPromise;
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    var padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    var raw = atob(base64);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function getTimezone() {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Seoul";
+    } catch (e) { return "Asia/Seoul"; }
+  }
+
+  function getAuthClient() {
+    try {
+      var auth = window.BBSajuAuth;
+      return (auth && auth.client) ? auth.client : null;
+    } catch (e) { return null; }
+  }
+
+  function saveSubscriptionToServer(sub) {
+    var client = getAuthClient();
+    if (!client || !sub) return Promise.resolve(false);
+    var data = typeof sub.toJSON === "function" ? sub.toJSON() : sub;
+    var keys = (data && data.keys) || {};
+    if (!data || !data.endpoint) return Promise.resolve(false);
+    try {
+      return Promise.resolve(client.rpc("register_push_subscription", {
+        p_service: "tarot",
+        p_endpoint: String(data.endpoint),
+        p_p256dh: String(keys.p256dh || ""),
+        p_auth: String(keys.auth || ""),
+        p_timezone: getTimezone(),
+        p_send_hour: SEND_HOUR,
+        p_lang: currentLang()
+      })).then(function (res) {
+        if (res && res.error) {
+          try { console.warn("[tarot-push] register_push_subscription error:", res.error.message || res.error); } catch (e) {}
+          return false;
+        }
+        var d = res ? res.data : null;
+        return !!(d && (d.ok === true || d.ok === undefined));
+      }).catch(function (err) {
+        try { console.warn("[tarot-push] register_push_subscription failed:", err && err.message ? err.message : err); } catch (e) {}
+        return false;
+      });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
+  function unregisterFromServer(sub) {
+    var client = getAuthClient();
+    if (!client || !sub) return Promise.resolve(false);
+    var data = typeof sub.toJSON === "function" ? sub.toJSON() : sub;
+    if (!data || !data.endpoint) return Promise.resolve(false);
+    try {
+      return Promise.resolve(client.rpc("unregister_push_subscription", {
+        p_service: "tarot",
+        p_endpoint: String(data.endpoint)
+      })).then(function (res) { return !(res && res.error); }).catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
+  function subscribePush(reg) {
+    if (!VAPID_PUBLIC_KEY) return Promise.resolve(null);
+    return Promise.resolve(reg.pushManager.getSubscription()).then(function (existing) {
+      if (existing) return existing;
+      return reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    });
+  }
+
+  /* VAPID 공개 키가 설정돼 있을 때만: 이미 켜 둔 구독을 서버와 다시 동기화 */
+  function syncExistingSubscription() {
+    if (!VAPID_PUBLIC_KEY || !api.supported || getPermission() !== "granted" || !getStoredOn()) return Promise.resolve();
+    return registerSW().then(function (reg) {
+      return subscribePush(reg);
+    }).then(function (sub) {
+      if (sub) return saveSubscriptionToServer(sub);
+    }).catch(function () {});
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 9. Toggle flows
+   * ──────────────────────────────────────────────────────────────────────── */
+  function setBusy(v) {
+    busy = v;
+    render();
+  }
+
+  function turnOn() {
+    if (busy) return Promise.resolve();
+    setBusy(true);
+    return Promise.resolve().then(function () {
+      // ① iPhone Safari (홈 화면 추가 전): 권한 요청 대신 3단계 안내
+      if (api.isIOS && !api.isStandalone) {
+        openSheet("ios");
+        return;
+      }
+      // ② 브라우저 지원 확인
+      if (!api.supported) {
+        openSheet("unsupported");
+        return;
+      }
+      // ③ 이미 차단된 경우: 설정에서 다시 켜는 1줄 안내
+      if (getPermission() === "denied") {
+        openSheet("denied");
+        return;
+      }
+      // ④ 권한 요청 (사용자가 스위치를 직접 누른 이 순간에만!)
+      var p = getPermission() === "granted"
+        ? Promise.resolve("granted")
+        : Promise.resolve(window.Notification.requestPermission()).catch(function () { return getPermission(); });
+      return p.then(function (perm) {
+        if (perm !== "granted") {
+          if (getPermission() === "denied") openSheet("denied");
+          else showToast(tt().needGrant);
+          render();
+          return;
+        }
+        // ⑤ Service Worker 등록
+        return registerSW().then(function (reg) {
+          if (!VAPID_PUBLIC_KEY) {
+            // 아직 VAPID 공개 키 미설정 → 정직하게 로컬 설정만 저장 + 테스트 미리보기 안내
+            try { localStorage.setItem(STORE_KEY, "1"); } catch (e) {}
+            api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: false };
+            render();
+            openSheet("local");
+            showToast(tt().onToastLocal);
+            return;
+          }
+          return subscribePush(reg).then(function (sub) {
+            if (!sub) throw new Error("no-subscription");
+            return saveSubscriptionToServer(sub).then(function (saved) {
+              try { localStorage.setItem(STORE_KEY, "1"); } catch (e) {}
+              api.lastTurnOn = { at: Date.now(), subscribed: saved, vapid: true };
+              render();
+              if (saved) { openSheet("on"); showToast(tt().onToast); }
+              else { openSheet("local"); showToast(tt().onToastLocal); }
+            });
+          }).catch(function (err) {
+            try { console.warn("[tarot-push] subscribe failed:", err && err.message ? err.message : err); } catch (e) {}
+            showToast(tt().subFailed);
+            render();
+          });
+        }).catch(function () {
+          showToast(tt().subFailed);
+          render();
+        });
+      });
+    }).then(function () { setBusy(false); }, function () { setBusy(false); });
+  }
+
+  function turnOff() {
+    if (busy) return Promise.resolve();
+    setBusy(true);
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    api.lastTurnOn = null;
+    return Promise.resolve().then(function () {
+      if (!("serviceWorker" in navigator)) return;
+      return navigator.serviceWorker.getRegistration(ROOT).then(function (reg) {
+        if (!reg || !reg.pushManager) return;
+        return Promise.resolve(reg.pushManager.getSubscription()).then(function (sub) {
+          if (!sub) return;
+          return unregisterFromServer(sub).then(function () {
+            return sub.unsubscribe();
+          });
+        });
+      });
+    }).catch(function () {}).then(function () {
+      setBusy(false);
+      showToast(tt().offToast);
+    });
+  }
+
+  function handleToggle(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (busy) return;
+    if (computeState().on) turnOff(); else turnOn();
+  }
+  api.turnOn = turnOn;
+  api.turnOff = turnOff;
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 10. Test notification preview
+   * ──────────────────────────────────────────────────────────────────────── */
+  function showPreviewNotification() {
+    var t = tt();
+    var options = {
+      body: t.testBody,
+      icon: ICON_192,
+      badge: BADGE_72,
+      tag: "tarot-daily-test",
+      renotify: true,
+      data: { url: ROOT + "?from=daily-push" }
+    };
+    var swReady = ("serviceWorker" in navigator)
+      ? Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2500); })
+        ])
+      : Promise.resolve(null);
+    return swReady.then(function (reg) {
+      if (reg && typeof reg.showNotification === "function") {
+        return Promise.resolve(reg.showNotification(t.testTitle, options)).then(function () {
+          api.lastTest = { ok: true, via: "sw", at: Date.now() };
+          showToast(t.testSent);
+          return true;
+        });
+      }
+      return false;
+    }).catch(function (err) {
+      api.lastTestError = String(err && err.message ? err.message : err);
+      return false;
+    }).then(function (done) {
+      if (done) return true;
+      try {
+        if (getPermission() === "granted" && typeof window.Notification === "function") {
+          var n = new window.Notification(t.testTitle, { body: t.testBody, icon: ICON_192, tag: "tarot-daily-test" });
+          if (n) { api.lastTest = { ok: true, via: "notification", at: Date.now() }; showToast(t.testSent); return true; }
+        }
+      } catch (err2) {
+        api.lastTestError = String(err2 && err2.message ? err2.message : err2);
+      }
+      api.lastTest = { ok: false, at: Date.now() };
+      showToast(t.testFail);
+      return false;
+    });
+  }
+  api.preview = showPreviewNotification;
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 11. Install (선택형 홈 화면 추가 — 자동 팝업 없음)
+   * ──────────────────────────────────────────────────────────────────────── */
+  function handleInstall() {
+    if (api.isIOS && !api.isStandalone) {
+      openSheet("ios");
+      return;
+    }
+    if (!deferredPrompt) { render(); return; }
+    var ev = deferredPrompt;
+    try {
+      ev.prompt();
+      Promise.resolve(ev.userChoice).then(function (choice) {
+        api.lastInstall = choice && choice.outcome ? choice.outcome : "unknown";
+        deferredPrompt = null;
+        render();
+        if (api.lastInstall === "accepted") showToast(tt().installed);
+      }).catch(function () { deferredPrompt = null; render(); });
+    } catch (e) {
+      deferredPrompt = null;
+      render();
+    }
+  }
+
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("beforeinstallprompt", function (e) {
+      try { e.preventDefault(); } catch (err) {}
+      deferredPrompt = e;
+      api.installPromptCaptured = true;
+      render();
+    });
+    window.addEventListener("appinstalled", function () {
+      deferredPrompt = null;
+      render();
+      showToast(tt().installed);
+    });
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 12. Events & observers
+   * ──────────────────────────────────────────────────────────────────────── */
+  function onDocClick(e) {
+    var target = e.target;
+    if (!target || !target.closest) return;
+
+    if (target.closest("#dpSwitchHome, #dpSwitchRes, #dpSwitchMenu")) {
+      handleToggle(e);
+      return;
+    }
+    if (target.closest("#dpInstallBtn")) {
+      e.preventDefault(); e.stopPropagation();
+      handleInstall();
+      return;
+    }
+    if (target.closest("[data-dp-preview]")) {
+      e.preventDefault(); e.stopPropagation();
+      showPreviewNotification();
+      return;
+    }
+    var closeBtn = target.closest("[data-dp-close]");
+    if (closeBtn) {
+      e.preventDefault(); e.stopPropagation();
+      closeSheet();
+      return;
+    }
+    var sheet = document.getElementById("dpSheet");
+    if (sheet && sheet.classList.contains("open") && target === sheet) {
+      closeSheet();
+      return;
+    }
+    // 언어 전환 클릭은 index.html 의 applyLang 이 끝난 뒤 텍스트를 다시 그림
+    if (target.closest(".lang-option")) {
+      setTimeout(function () { applyTexts(); render(); }, 30);
+    }
+  }
+
+  function onDocKeydown(e) {
+    if (e.key !== "Escape") return;
+    var sheet = document.getElementById("dpSheet");
+    if (sheet && sheet.classList.contains("open")) closeSheet();
+  }
+
+  function watchResults() {
+    var wrap = document.getElementById("results");
+    if (!wrap) return;
+    var obs = new MutationObserver(function () { ensureResultsFoot(); });
+    obs.observe(wrap, { childList: true });
+    ensureResultsFoot();
+  }
+
+  function ensureResultsFoot() {
+    var wrap = document.getElementById("results");
+    if (!wrap) return;
+    var hasResult = !!wrap.querySelector(".reading-card, .special-card, .synth-card, .synth-head");
+    var foot = document.getElementById("dailyPushResFoot");
+    if (!hasResult) {
+      if (foot && foot.parentNode) foot.parentNode.removeChild(foot);
+      return;
+    }
+    if (foot && wrap.contains(foot)) { render(); return; }
+    if (!foot) foot = buildResultsFoot();
+    wrap.appendChild(foot);
+    applyTexts();
+    render();
+  }
+
+  function watchAccountMenu() {
+    var topUtil = document.querySelector(".top-util");
+    if (!topUtil) return;
+    var obs = new MutationObserver(function () { ensureMenuSection(); });
+    obs.observe(topUtil, { childList: true });
+    ensureMenuSection();
+  }
+
+  function ensureMenuSection() {
+    var menu = document.getElementById("bbsAccountMenu");
+    if (!menu) return;
+    var existing = document.getElementById("dpMenuSection");
+    if (existing && menu.contains(existing)) { applyTexts(); render(); return; }
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+    var sec = buildMenuSection();
+    var signOut = document.getElementById("bbsSignOutBtn");
+    if (signOut && signOut.parentNode === menu) menu.insertBefore(sec, signOut);
+    else menu.appendChild(sec);
+    applyTexts();
+    render();
+  }
+
+  /* ?from=daily-push (알림 클릭으로 새 창이 열린 경우) → 오늘의 타로로 이동 */
+  function goDailyFromPush() {
+    var btn = document.querySelector('.home-mode[data-mode="daily"]');
+    if (btn) {
+      try { btn.click(); } catch (e) {}
+      try {
+        var u = new URL(location.href);
+        if (u.searchParams.has("from")) {
+          u.searchParams.delete("from");
+          history.replaceState(history.state, "", u.pathname + (u.search || "") + (u.hash || ""));
+        }
+      } catch (e) {}
+      return true;
+    }
+    return false;
+  }
+
+  function isFromDailyPush() {
+    try { return new URLSearchParams(location.search).get("from") === "daily-push"; } catch (e) { return false; }
+  }
+
+  function bindEvents() {
+    document.addEventListener("click", onDocClick, true);
+    document.addEventListener("keydown", onDocKeydown, true);
+    document.addEventListener("bbsaju-auth-change", function () {
+      setTimeout(function () { ensureMenuSection(); applyTexts(); render(); }, 0);
+    });
+    document.addEventListener("tarot-lang-change", function () {
+      setTimeout(function () { applyTexts(); render(); }, 0);
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) render();
+    });
+    window.addEventListener("focus", function () { render(); });
+
+    if ("serviceWorker" in navigator && navigator.serviceWorker.addEventListener) {
+      navigator.serviceWorker.addEventListener("message", function (ev) {
+        if (ev && ev.data && ev.data.type === "TAROT_DAILY_PUSH") goDailyFromPush();
+      });
+    }
+    if (isFromDailyPush()) {
+      setTimeout(function () { goDailyFromPush(); }, 350);
+    }
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+   * 13. Boot
+   * ──────────────────────────────────────────────────────────────────────── */
+  function boot() {
+    injectStyles();
+    buildHomeCard();
+    watchResults();
+    watchAccountMenu();
+    bindEvents();
+    applyTexts();
+    render();
+
+    // SW는 페이지 로드 시 조용히 등록 (권한 요청 아님). 실패해도 화면·콘솔 오류 없음.
+    registerSW().then(function () {
+      render();
+      return syncExistingSubscription();
+    }).catch(function () {});
+
+    // 계정 메뉴가 나중에 열릴 때도 섹션 보장
+    setInterval(function () {
+      if (!document.getElementById("dpMenuSection")) ensureMenuSection();
+    }, 1200);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

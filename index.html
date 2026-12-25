@@ -6,11 +6,16 @@
 <title>별별타로</title>
 <meta name="description" content="정통 타로 78장(정·역 156가지 풀이) — 오늘의 타로·YES/NO(무료)부터 연애 속마음·고민 해결·재회·인연·금전·이직·2027 신년 타로(⭐ 별 1개 · 3장)까지, 한국어·English·日本語·繁體中文으로 즐기는 별별타로." />
 <meta name="theme-color" content="#F3F8FF" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="별별타로" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="google-site-verification" content="cx25fA7YpGWk_kVxa9QCYaaIV68HhT_bwKm40gGhn2c" />
 <meta name="naver-site-verification" content="6d473d525ecafa6dfe8b5950004e6fb18c4797d8" />
 <link rel="canonical" href="https://tarot.bbsaju.com/" />
 <link rel="icon" type="image/png" sizes="192x192" href="favicon.png" />
-<link rel="apple-touch-icon" href="favicon.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="별별타로" />
 <meta property="og:title" content="별별타로 — 정통 타로 78장 · 오늘의 타로 · 연애 속마음" />
@@ -8094,6 +8099,7 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
     if (upsSheetEl() && upsSheetEl().classList.contains("open")) upsOpenSheet(upsOpen.tier, upsOpen.topic, { history: false });
     try { vaultOnLangChange(); } catch (e) {}
     try { scSyncModalLang(); } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent("tarot-lang-change", { detail: { lang: curLang } })); } catch (e) {}
   }
 
   /* ============================================================
@@ -8233,5 +8239,7 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
 <script src="auth-client-patch.js"></script>
 <!-- ✨ Gemini AI 맞춤 문장 (Supabase Edge Function generate-reading) — 실패 시 조용히 기본 풀이로 폴백 -->
 <script src="ai-client-patch.js"></script>
+<!-- 🔔 아침 타로 알림 (웹 푸시 + PWA) — 첫 방문 자동 권한 팝업 없음, 스위치를 누를 때만 권한 요청 -->
+<script src="push-client-patch.js"></script>
 </body>
 </html>
