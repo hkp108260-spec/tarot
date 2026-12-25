@@ -23,6 +23,14 @@
  *    (공개 키만 여기에 적습니다. VAPID 비밀 키는 절대 넣지 마세요 → supabase/PUSH_SETUP.md)
  *  • 오프라인 미니앱(file://, pickle://, SW 미지원 환경)에서는 아무 UI도 바꾸지
  *    않고 조용히 종료합니다.
+ *  • v1.2.0 (알림 ON 스위치 먹통 수정):
+ *    - 탭하는 즉시 스위치에 로컬 ON(pref)을 반영 — 권한 상태와 무관하게 1탭 반응.
+ *      권한 필요/차단/미지원은 시트·토스트·부제로 정직하게 안내.
+ *    - 스위치를 busy 로 disabled 잠그던 문제 제거(권한 창·SW 대기가 멈추면 영구
+ *      먹통이 되던 버그) + busy 워치독, 권한 요청·SW 등록·구독 타임아웃/예외 처리.
+ *    - 카드 줄(제목·부제·아이콘) 아무 곳이나 눌러도 토글(시간 선택·링크 제외).
+ *    - 홈 화면 앱(standalone)에서 차단 안내 문구를 폰 설정 기준으로 표시.
+ *    - onToastLocal 의 {time} 치환 누락 수정, serviceWorker 미지원 크래시 방지.
  * ========================================================================== */
 (function () {
   "use strict";
@@ -49,7 +57,7 @@
   var VAPID_PUBLIC_KEY = String(overrideCfg.vapidPublicKey != null ? overrideCfg.vapidPublicKey : VAPID_PUBLIC_KEY_DEFAULT).trim();
 
   var api = {
-    version: "1.1.0",
+    version: "1.2.0",
     supported: false,
     isIOS: false,
     isStandalone: false,
@@ -132,7 +140,19 @@
       offToast: "아침 타로 알림을 껐어요 · 언제든 다시 켤 수 있어요",
       needGrant: "알림 권한을 허용해야 알림을 받을 수 있어요",
       subFailed: "알림 등록에 실패했어요. 잠시 후 다시 시도해 주세요.",
-      installed: "홈 화면에 추가했어요! 📲"
+      installed: "홈 화면에 추가했어요! 📲",
+      homeSubPending: "매일 {time} · 알림 권한을 허용하면 도착해요 · 눌러서 방법 보기",
+      resSubPending: "매일 {time} · 알림 권한을 허용하면 받을 수 있어요",
+      homeSubLocalOn: "매일 {time} · 설정 저장됨 · 발송 연결 후 도착해요",
+      resSubLocalOn: "매일 {time} · 설정 저장됨 · 발송 연결 후 도착해요",
+      homeSubDenied: "알림이 차단되어 있어요 · 눌러서 허용 방법 보기",
+      menuSubOn: "매일 {time} · 켜짐 · 언제든 OFF",
+      deniedBodyApp: "휴대폰 설정 → 앱 → 별별타로(또는 Chrome) → 알림 → '허용'으로 바꾼 뒤 다시 켜 주세요.",
+      okBodyNeedPerm: "알림 설정은 저장했어요. 알림 권한을 허용하면 매일 {time}에 도착해요.",
+      onToastPending: "알림 설정이 저장됐어요 · 알림 권한을 허용하면 매일 {time}에 도착해요",
+      onToastDenied: "설정은 저장됐어요 · 알림 권한을 허용해야 도착해요",
+      onToastUnsupported: "설정은 저장됐어요 · 이 브라우저에서는 알림을 받을 수 없어요",
+      iosToast: "아이폰은 홈 화면에 추가한 뒤 알림을 켤 수 있어요"
     },
     en: {
       title: "Morning Tarot Alert",
@@ -187,7 +207,19 @@
       offToast: "Morning tarot alerts are off · turn them back on anytime",
       needGrant: "Please allow notifications to receive alerts",
       subFailed: "Couldn't register for alerts. Please try again shortly.",
-      installed: "Added to Home Screen! 📲"
+      installed: "Added to Home Screen! 📲",
+      homeSubPending: "Daily {time} · Allow notifications to receive it · Tap for how",
+      resSubPending: "Daily {time} · Allow notifications to receive it",
+      homeSubLocalOn: "Daily {time} · Setting saved · arrives once sending is connected",
+      resSubLocalOn: "Daily {time} · Setting saved · arrives once sending is connected",
+      homeSubDenied: "Notifications are blocked · Tap to see how to allow",
+      menuSubOn: "Daily {time} · On · Turn off anytime",
+      deniedBodyApp: "Go to Settings → Apps → Byeolbyeol Tarot (or Chrome) → Notifications → Allow, then turn it on again.",
+      okBodyNeedPerm: "Your alert setting is saved. Allow notifications and it will arrive daily at {time}.",
+      onToastPending: "Setting saved · allow notifications to get it daily at {time}",
+      onToastDenied: "Setting saved · allow notifications to receive it",
+      onToastUnsupported: "Setting saved · this browser can't receive notifications",
+      iosToast: "On iPhone, add to Home Screen first to turn on alerts"
     },
     ja: {
       title: "朝のタロット通知",
@@ -242,7 +274,19 @@
       offToast: "朝のタロット通知をオフにしました · いつでも再オンできます",
       needGrant: "通知を許可すると受け取れます",
       subFailed: "通知の登録に失敗しました。しばらくしてからお試しください。",
-      installed: "ホーム画面に追加しました！ 📲"
+      installed: "ホーム画面に追加しました！ 📲",
+      homeSubPending: "毎日 {time} · 通知を許可すると届きます · タップで方法",
+      resSubPending: "毎日 {time} · 通知を許可すると受け取れます",
+      homeSubLocalOn: "毎日 {time} · 設定保存済み · 配信接続後に届きます",
+      resSubLocalOn: "毎日 {time} · 設定保存済み · 配信接続後に届きます",
+      homeSubDenied: "通知がブロックされています · タップで許可方法",
+      menuSubOn: "毎日 {time} · オン · いつでもOFF",
+      deniedBodyApp: "スマホの設定 → アプリ → 星々タロット(またはChrome) → 通知 → 「許可」に変えてから、もう一度オンにしてください。",
+      okBodyNeedPerm: "通知設定を保存しました。通知を許可すると毎日 {time}に届きます。",
+      onToastPending: "設定を保存しました · 通知を許可すると毎日 {time}に届きます",
+      onToastDenied: "設定を保存しました · 通知を許可すると届きます",
+      onToastUnsupported: "設定を保存しました · このブラウザでは通知を受け取れません",
+      iosToast: "iPhoneはホーム画面に追加してから通知をオンにできます"
     },
     zh: {
       title: "早晨塔羅通知",
@@ -297,7 +341,19 @@
       offToast: "已關閉早晨塔羅通知 · 隨時可重新開啟",
       needGrant: "請允許通知才能收到提醒",
       subFailed: "通知註冊失敗，請稍後再試。",
-      installed: "已加入主畫面！ 📲"
+      installed: "已加入主畫面！ 📲",
+      homeSubPending: "每日 {time} · 允許通知後即可收到 · 點此看方法",
+      resSubPending: "每日 {time} · 允許通知後即可收到",
+      homeSubLocalOn: "每日 {time} · 已儲存設定 · 連接發送後送達",
+      resSubLocalOn: "每日 {time} · 已儲存設定 · 連接發送後送達",
+      homeSubDenied: "通知已被封鎖 · 點此看允許方法",
+      menuSubOn: "每日 {time} · 開啟 · 隨時OFF",
+      deniedBodyApp: "手機設定 → 應用程式 → 星辰塔羅(或 Chrome) → 通知 → 改為「允許」後再開啟一次。",
+      okBodyNeedPerm: "已儲存通知設定。允許通知後每日 {time} 會送達。",
+      onToastPending: "已儲存設定 · 允許通知後每日 {time} 送達",
+      onToastDenied: "已儲存設定 · 允許通知後才會送達",
+      onToastUnsupported: "已儲存設定 · 此瀏覽器無法接收通知",
+      iosToast: "iPhone 需先加入主畫面才能開啟通知"
     }
   };
 
@@ -381,7 +437,7 @@
   function injectStyles() {
     if (document.getElementById("tarotPushStyles")) return;
     var css = [
-      ".dp-card{width:100%;display:flex;align-items:center;gap:12px;margin-top:10px;padding:11px 14px;border-radius:18px;border:1.5px solid rgba(110,130,210,0.28);background:linear-gradient(135deg,#FFFFFF 0%,#EAF3FF 55%,#F0EAFF 100%);box-shadow:0 6px 16px rgba(80,100,170,0.10);font-family:inherit;position:relative;}",
+      ".dp-card{width:100%;display:flex;align-items:center;gap:12px;margin-top:10px;padding:11px 14px;border-radius:18px;border:1.5px solid rgba(110,130,210,0.28);background:linear-gradient(135deg,#FFFFFF 0%,#EAF3FF 55%,#F0EAFF 100%);box-shadow:0 6px 16px rgba(80,100,170,0.10);font-family:inherit;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}",
       ".dp-ico{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:#EDF3FF;display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1;transition:background .18s ease;}",
       ".dp-ico.on{background:#FFF2D2;}",
       ".dp-copy{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;}",
@@ -390,8 +446,8 @@
       ".dp-state{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:#E9EEFB;color:#7B86AD;white-space:nowrap;letter-spacing:.02em;}",
       ".dp-state.on{background:#E8E1FF;color:#5B47B8;}",
       ".dp-sub{font-size:12px;font-weight:600;color:#5E6A8E;line-height:1.35;word-break:keep-all;}",
-      ".dp-switch{position:relative;flex:0 0 auto;width:50px;height:30px;border-radius:999px;border:0;background:#D7DEEE;cursor:pointer;padding:0;transition:background .18s ease;box-shadow:inset 0 1px 3px rgba(60,80,150,.18);-webkit-appearance:none;appearance:none;}",
-      ".dp-switch::after{content:'';position:absolute;inset:-8px;}",
+      ".dp-switch{position:relative;flex:0 0 auto;width:50px;height:30px;border-radius:999px;border:0;background:#D7DEEE;cursor:pointer;padding:0;transition:background .18s ease;box-shadow:inset 0 1px 3px rgba(60,80,150,.18);-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}",
+      ".dp-switch::after{content:'';position:absolute;inset:-10px;}",
       ".dp-switch[aria-checked='true']{background:linear-gradient(135deg,#8FA8FF 0%,#A48CF0 100%);}",
       ".dp-knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(50,60,120,.28);transition:transform .18s ease;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#6E5AD0;line-height:1;}",
       ".dp-switch[aria-checked='true'] .dp-knob{transform:translateX(20px);}",
@@ -407,11 +463,11 @@
       ".dp-intent-link{display:flex;align-items:center;justify-content:center;text-decoration:none;}",
       ".dp-btn[disabled]{opacity:.5;cursor:default;}",
       ".dp-btn[disabled]:active{transform:none;}",
-      ".dp-res-foot{margin-top:16px;padding:11px 13px;border-radius:16px;border:1.5px solid rgba(110,130,210,.26);background:linear-gradient(135deg,#F4F8FF 0%,#F1ECFF 100%);display:flex;align-items:center;gap:10px;}",
+      ".dp-res-foot{margin-top:16px;padding:11px 13px;border-radius:16px;border:1.5px solid rgba(110,130,210,.26);background:linear-gradient(135deg,#F4F8FF 0%,#F1ECFF 100%);display:flex;align-items:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}",
       ".dp-res-foot .dp-ico{width:34px;height:34px;flex-basis:34px;font-size:18px;background:#FFFFFF;}",
       ".dp-res-foot .dp-title{font-size:14.5px;}",
       ".dp-res-foot .dp-sub{font-size:11.5px;}",
-      ".dp-menu{margin-top:10px;padding:9px 10px;border-radius:12px;background:linear-gradient(135deg,#EEF5FF 0%,#F0EAFF 100%);border:1px solid rgba(124,116,216,.22);display:flex;align-items:center;gap:8px;}",
+      ".dp-menu{margin-top:10px;padding:9px 10px;border-radius:12px;background:linear-gradient(135deg,#EEF5FF 0%,#F0EAFF 100%);border:1px solid rgba(124,116,216,.22);display:flex;align-items:center;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}",
       ".dp-menu-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}",
       ".dp-menu-title{font-size:12.5px;font-weight:800;color:#2E3A72;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
       ".dp-menu-sub{font-size:10.5px;font-weight:600;color:#6A76A0;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
@@ -459,6 +515,10 @@
   var swRegPromise = null;
   var deferredPrompt = null;
   var busy = false;
+  var busySince = 0;
+  var PERM_TIMEOUT_MS = 60000;   // 권한 창을 사용자가 응답하지 않고 방치한 경우의 상한
+  var SW_TIMEOUT_MS = 8000;      // SW 등록·구독 대기 상한 (멈춰도 먹통 방지)
+  var BUSY_WATCHDOG_MS = 75000;  // busy 가 비정상적으로 오래 걸리면 다음 탭을 받아 준다
   var sheetKind = "";
 
   function getPermission() {
@@ -474,11 +534,16 @@
     api.isStandalone = detectStandalone();
     var perm = getPermission();
     var stored = getStoredOn();
+    var granted = perm === "granted";
     return {
       supported: api.supported,
       permission: perm,
+      granted: granted,
       stored: stored,
-      on: !!(stored && perm === "granted"),
+      // 스위치 ON = 사용자가 알림을 켜 두겠다고 저장한 상태(로컬 ON).
+      // 권한·발송 서버 연결 여부는 pending / 부제 / 시트로 정직하게 안내한다.
+      on: stored,
+      pending: !!(stored && (!granted || !api.vapidConfigured)),
       isStandalone: api.isStandalone,
       iosNeedsInstall: !!(api.isIOS && !api.isStandalone),
       vapidConfigured: api.vapidConfigured,
@@ -619,7 +684,7 @@
     } else if (kind === "denied") {
       badge = "🔕";
       title = t.deniedTitle;
-      bodyHtml = '<p>' + esc(t.deniedBody) + '</p>';
+      bodyHtml = '<p>' + esc(detectStandalone() ? t.deniedBodyApp : t.deniedBody) + '</p>';
       actions = '<button class="dp-btn dp-btn-primary" type="button" data-dp-close>' + esc(t.closeBtn) + '</button>';
     } else if (kind === "unsupported") {
       badge = "🌙";
@@ -652,7 +717,7 @@
     } else if (kind === "on" || kind === "local") {
       badge = "🔔";
       title = kind === "on" ? t.okTitleOn : t.okTitleLocal;
-      bodyHtml = '<p data-dp-sheet-msg>' + esc(fmtTime(kind === "on" ? t.okBodyOn : t.okBodyLocal)) + '</p>' +
+      bodyHtml = '<p data-dp-sheet-msg>' + esc(fmtTime(kind === "on" ? t.okBodyOn : (getPermission() === "granted" ? t.okBodyLocal : t.okBodyNeedPerm))) + '</p>' +
         '<div class="dp-sheet-time"><span class="dp-time-ico" aria-hidden="true">⏰</span><span class="dp-time-label">' + esc(t.timeLabel) + '</span>' +
         '<select class="dp-time-select" data-dp-hour="sheet"></select></div>' +
         '<p class="dp-sheet-note">' + esc(t.previewNote) + '</p>';
@@ -714,6 +779,17 @@
   }
   api.getHourLabel = hourLabel;
 
+  /* 부제 문구: 로컬 ON 이라도 권한/발송 연결 상태를 정직하게 표시 */
+  function subText(kind, st, t) {
+    if (st.on) {
+      if (!st.granted) return fmtTime(kind === "res" ? t.resSubPending : t.homeSubPending, st.sendHour);
+      if (!st.vapidConfigured) return fmtTime(kind === "res" ? t.resSubLocalOn : t.homeSubLocalOn, st.sendHour);
+      return fmtTime(kind === "res" ? t.resSubOn : t.homeSubOn, st.sendHour);
+    }
+    if (st.permission === "denied") return t.homeSubDenied;
+    return fmtTime(kind === "res" ? t.resSub : t.homeSub, st.sendHour);
+  }
+
   function render() {
     var t = tt();
     var st = computeState();
@@ -722,7 +798,8 @@
       sw.setAttribute("aria-checked", st.on ? "true" : "false");
       sw.setAttribute("aria-label", t.toggleAria);
       sw.setAttribute("aria-busy", busy ? "true" : "false");
-      sw.disabled = busy;
+      // 스위치는 절대 disabled로 잠그지 않는다 — 권한 창·SW 대기가 멈춰도 1탭 반응 유지
+      if (sw.disabled) sw.disabled = false;
       var knob = sw.querySelector(".dp-knob");
       if (knob) knob.textContent = st.on ? "✓" : "";
     });
@@ -737,14 +814,14 @@
 
     var homeSub = document.getElementById("dpHomeSub");
     if (homeSub) {
-      homeSub.textContent = st.on ? fmtTime(t.homeSubOn, st.sendHour) : (st.permission === "denied" ? t.deniedBody : fmtTime(t.homeSub, st.sendHour));
+      homeSub.textContent = subText("home", st, t);
     }
     var resSub = document.getElementById("dpResSub");
     if (resSub) {
-      resSub.textContent = st.on ? fmtTime(t.resSubOn, st.sendHour) : (st.permission === "denied" ? t.deniedBody : fmtTime(t.resSub, st.sendHour));
+      resSub.textContent = subText("res", st, t);
     }
     document.querySelectorAll('[data-dp="menuSub"]').forEach(function (el) {
-      el.textContent = fmtTime(t.menuSub, st.sendHour);
+      el.textContent = st.on ? fmtTime(t.menuSubOn, st.sendHour) : fmtTime(t.menuSub, st.sendHour);
     });
     syncHourSelects();
     var installBtn = document.getElementById("dpInstallBtn");
@@ -762,7 +839,8 @@
       var kindNow = sheetEl.dataset.kind;
       if (kindNow === "on" || kindNow === "local") {
         var msgEl = sheetEl.querySelector("[data-dp-sheet-msg]");
-        if (msgEl) msgEl.textContent = fmtTime(kindNow === "on" ? t.okBodyOn : t.okBodyLocal, st.sendHour);
+        var msgText = kindNow === "on" ? t.okBodyOn : (st.granted ? t.okBodyLocal : t.okBodyNeedPerm);
+        if (msgEl) msgEl.textContent = fmtTime(msgText, st.sendHour);
       }
       if (kindNow === "install") {
         var instNowBtn = sheetEl.querySelector("#dpInstNowBtn");
@@ -777,9 +855,17 @@
    * 8. Service Worker / Push subscription
    * ──────────────────────────────────────────────────────────────────────── */
   function registerSW() {
-    if (!("serviceWorker" in navigator)) return Promise.reject(new Error("serviceWorker unsupported"));
+    if (!("serviceWorker" in navigator) || !navigator.serviceWorker || typeof navigator.serviceWorker.register !== "function") {
+      return Promise.reject(new Error("serviceWorker unsupported"));
+    }
     if (swRegPromise) return swRegPromise;
-    swRegPromise = navigator.serviceWorker.register(SW_URL, { scope: ROOT }).then(function (reg) {
+    var pendingReg;
+    try {
+      pendingReg = navigator.serviceWorker.register(SW_URL, { scope: ROOT });
+    } catch (e) {
+      return Promise.reject(e);
+    }
+    swRegPromise = Promise.resolve(pendingReg).then(function (reg) {
       return reg;
     }).catch(function (err) {
       swRegPromise = null;
@@ -878,83 +964,186 @@
    * 9. Toggle flows
    * ──────────────────────────────────────────────────────────────────────── */
   function setBusy(v) {
-    busy = v;
+    busy = !!v;
+    busySince = busy ? Date.now() : 0;
     render();
   }
 
-  function turnOn() {
-    if (busy) return Promise.resolve();
-    setBusy(true);
-    return Promise.resolve().then(function () {
-      // ① iPhone Safari (홈 화면 추가 전): 권한 요청 대신 3단계 안내
-      if (api.isIOS && !api.isStandalone) {
-        openSheet("ios");
+  /* Promise 에 상한 시간을 둔다 — 영원히 pending 인 프라미스가 있어도 먹통이 되지 않게 */
+  function withTimeout(promise, ms, fallback) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (!done) { done = true; resolve(fallback); }
+      }, ms);
+      Promise.resolve(promise).then(function (v) {
+        if (!done) { done = true; clearTimeout(timer); resolve(v); }
+      }, function () {
+        if (!done) { done = true; clearTimeout(timer); resolve(fallback); }
+      });
+    });
+  }
+
+  /* Notification.requestPermission 안전 래퍼
+   * 반환: "granted" | "denied" | "default"(사용자가 닫음) | "timeout" | "unsupported" | "error"
+   *  - 동기 throw / 미정의 / promise 미지원 / 영원히 pending 모두 처리 */
+  function requestPermissionSafe() {
+    var cur = getPermission();
+    if (cur === "granted") return Promise.resolve("granted");
+    if (cur === "denied") return Promise.resolve("denied");
+    try {
+      if (!window.Notification || typeof window.Notification.requestPermission !== "function") {
+        return Promise.resolve("unsupported");
+      }
+    } catch (e) {
+      return Promise.resolve("unsupported");
+    }
+    try {
+      var res = window.Notification.requestPermission(function (v) { return v; });
+      if (res && typeof res.then === "function") {
+        return withTimeout(res, PERM_TIMEOUT_MS, "timeout").then(function (v) {
+          if (v === "granted" || v === "denied" || v === "default") return v;
+          if (v === "timeout") return "timeout";
+          var now = getPermission();
+          if (now === "granted" || now === "denied") return now;
+          return "default";
+        });
+      }
+      // 구형 callback 스타일
+      return withTimeout(new Promise(function (resolve) {
+        try {
+          if (typeof window.Notification.requestPermission === "function" && window.Notification.requestPermission.length > 0) {
+            window.Notification.requestPermission(function (v) { resolve(v || getPermission()); });
+          } else {
+            resolve(getPermission());
+          }
+        } catch (e) { resolve("default"); }
+      }), PERM_TIMEOUT_MS, "timeout").then(function (v) {
+        if (v === "granted" || v === "denied" || v === "default" || v === "timeout") return v;
+        var now = getPermission();
+        return (now === "granted" || now === "denied") ? now : "default";
+      });
+    } catch (e) {
+      return Promise.resolve("error");
+    }
+  }
+
+  /* 권한 granted 이후: SW 등록 → (VAPID 있으면) 구독·서버 저장, 없으면 로컬 ON 안내 */
+  function finishTurnOnGranted(alive) {
+    var t = tt();
+    if (alive && !alive()) return Promise.resolve();
+    return withTimeout(registerSW(), SW_TIMEOUT_MS, null).then(function (reg) {
+      if (alive && !alive()) return;
+      if (!VAPID_PUBLIC_KEY || !reg) {
+        // VAPID 미설정 또는 SW 미준비 → 로컬 설정 저장 + 미리보기 안내 (정직하게)
+        api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: !!VAPID_PUBLIC_KEY, sw: !!reg, result: "local" };
+        render();
+        openSheet("local");
+        showToast(fmtTime(t.onToastLocal));
         return;
       }
-      // ② 브라우저 지원 확인
-      if (!api.supported) {
-        openSheet("unsupported");
-        return;
-      }
-      // ③ 이미 차단된 경우: 설정에서 다시 켜는 1줄 안내
-      if (getPermission() === "denied") {
-        openSheet("denied");
-        return;
-      }
-      // ④ 권한 요청 (사용자가 스위치를 직접 누른 이 순간에만!)
-      var p = getPermission() === "granted"
-        ? Promise.resolve("granted")
-        : Promise.resolve(window.Notification.requestPermission()).catch(function () { return getPermission(); });
-      return p.then(function (perm) {
-        if (perm !== "granted") {
-          if (getPermission() === "denied") openSheet("denied");
-          else showToast(tt().needGrant);
+      return withTimeout(subscribePush(reg), SW_TIMEOUT_MS, null).then(function (sub) {
+        if (alive && !alive()) return;
+        if (!sub) {
+          api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: true, sw: true, result: "local" };
           render();
+          openSheet("local");
+          showToast(fmtTime(t.onToastLocal));
           return;
         }
-        // ⑤ Service Worker 등록
-        return registerSW().then(function (reg) {
-          if (!VAPID_PUBLIC_KEY) {
-            // 아직 VAPID 공개 키 미설정 → 정직하게 로컬 설정만 저장 + 테스트 미리보기 안내
-            try { localStorage.setItem(STORE_KEY, "1"); } catch (e) {}
-            api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: false };
-            render();
-            openSheet("local");
-            showToast(tt().onToastLocal);
-            return;
-          }
-          return subscribePush(reg).then(function (sub) {
-            if (!sub) throw new Error("no-subscription");
-            return saveSubscriptionToServer(sub).then(function (saved) {
-              try { localStorage.setItem(STORE_KEY, "1"); } catch (e) {}
-              api.lastTurnOn = { at: Date.now(), subscribed: saved, vapid: true };
-              render();
-              if (saved) { openSheet("on"); showToast(tt().onToast); }
-              else { openSheet("local"); showToast(tt().onToastLocal); }
-            });
-          }).catch(function (err) {
-            try { console.warn("[tarot-push] subscribe failed:", err && err.message ? err.message : err); } catch (e) {}
-            showToast(tt().subFailed);
-            render();
-          });
-        }).catch(function () {
-          showToast(tt().subFailed);
+        return saveSubscriptionToServer(sub).then(function (saved) {
+          if (alive && !alive()) return;
+          api.lastTurnOn = { at: Date.now(), subscribed: saved, vapid: true, sw: true, result: saved ? "on" : "local" };
           render();
+          if (saved) { openSheet("on"); showToast(fmtTime(t.onToast)); }
+          else { openSheet("local"); showToast(fmtTime(t.onToastLocal)); }
         });
       });
+    });
+  }
+
+  var toggleSeq = 0;
+
+  function turnOn() {
+    if (busy && (Date.now() - busySince) < BUSY_WATCHDOG_MS) return Promise.resolve();
+    var seq = ++toggleSeq;
+    setBusy(true);
+    // ① 탭 즉시 로컬 ON 반영 — 어떤 환경에서도 1탭에 스위치가 바로 켜진다
+    try { localStorage.setItem(STORE_KEY, "1"); } catch (e) {}
+    render();
+    // 권한 창이 뜨는 동안에도 바로 반응이 보이도록 대기 안내 토스트를 먼저 띄운다
+    try { if (getPermission() === "default") showToast(fmtTime(tt().onToastPending)); } catch (e) {}
+
+    function alive() { return seq === toggleSeq && getStoredOn(); }
+
+    return Promise.resolve().then(function () {
+      if (!alive()) return;
+      var t = tt();
+      // ② iPhone Safari (홈 화면 추가 전): 권한 요청 대신 3단계 안내 (스위치는 로컬 ON 유지)
+      if (api.isIOS && !api.isStandalone) {
+        api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: false, result: "ios" };
+        render();
+        openSheet("ios");
+        showToast(t.iosToast);
+        return;
+      }
+      // ③ 브라우저 지원 확인 (Notification/PushManager 없음 — WebView·구형 브라우저)
+      if (!api.supported) {
+        api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: false, result: "unsupported" };
+        render();
+        openSheet(detectAndroidInApp() ? "inapp" : "unsupported");
+        showToast(t.onToastUnsupported);
+        return;
+      }
+      // ④ 권한 확인/요청 (사용자가 스위치를 직접 누른 이 순간에만!)
+      return requestPermissionSafe().then(function (perm) {
+        if (!alive()) return;
+        if (perm === "denied") {
+          api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: false, result: "denied" };
+          render();
+          openSheet("denied");
+          showToast(t.onToastDenied);
+          return;
+        }
+        if (perm === "granted") {
+          return finishTurnOnGranted(alive);
+        }
+        if (perm === "timeout" || perm === "error" || perm === "unsupported") {
+          // 권한 창을 띄울 수 없거나 응답이 없는 환경 → 로컬 ON 유지 + 안내 시트 (먹통 금지)
+          api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: false, result: "pending" };
+          render();
+          openSheet("local");
+          showToast(fmtTime(t.onToastPending));
+          return;
+        }
+        // "default": 사용자가 권한 창을 그냥 닫은 경우 → OFF 로 되돌리고 안내
+        try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+        api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: false, result: "dismissed" };
+        render();
+        showToast(t.needGrant);
+      });
+    }).catch(function (err) {
+      try { console.warn("[tarot-push] turnOn error:", err && err.message ? err.message : err); } catch (e) {}
+      // 예외가 나도 로컬 ON 은 유지하고 명확히 안내 (먹통 금지)
+      api.lastTurnOn = { at: Date.now(), subscribed: false, vapid: false, result: "error" };
+      render();
+      openSheet("local");
+      showToast(fmtTime(tt().onToastPending));
     }).then(function () { setBusy(false); }, function () { setBusy(false); });
   }
 
   function turnOff() {
-    if (busy) return Promise.resolve();
+    toggleSeq++;                  // 진행 중인 turnOn 흐름 무효화
     setBusy(true);
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
     api.lastTurnOn = null;
+    render();                     // 즉시 OFF 반영
+    showToast(tt().offToast);     // 즉시 피드백
     return Promise.resolve().then(function () {
-      if (!("serviceWorker" in navigator)) return;
-      return navigator.serviceWorker.getRegistration(ROOT).then(function (reg) {
+      if (!("serviceWorker" in navigator) || !navigator.serviceWorker) return;
+      return withTimeout(navigator.serviceWorker.getRegistration(ROOT), 4000, null).then(function (reg) {
         if (!reg || !reg.pushManager) return;
-        return Promise.resolve(reg.pushManager.getSubscription()).then(function (sub) {
+        return withTimeout(reg.pushManager.getSubscription(), 4000, null).then(function (sub) {
           if (!sub) return;
           return unregisterFromServer(sub).then(function () {
             return sub.unsubscribe();
@@ -963,14 +1152,15 @@
       });
     }).catch(function () {}).then(function () {
       setBusy(false);
-      showToast(tt().offToast);
     });
   }
 
   function handleToggle(e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
-    if (busy) return;
-    if (computeState().on) turnOff(); else turnOn();
+    // 켜짐 → 끄기는 언제나 즉시 허용 (권한 창을 기다리는 중이어도 끌 수 있다)
+    if (computeState().on) { turnOff(); return; }
+    if (busy && (Date.now() - busySince) < BUSY_WATCHDOG_MS) return;
+    turnOn();
   }
   api.turnOn = turnOn;
   api.turnOff = turnOff;
@@ -1080,6 +1270,12 @@
     if (!target || !target.closest) return;
 
     if (target.closest("#dpSwitchHome, #dpSwitchRes, #dpSwitchMenu")) {
+      handleToggle(e);
+      return;
+    }
+    // 카드 줄(제목·부제·아이콘) 아무 곳이나 눌러도 토글 — 스위치를 정확히 못 눌러도 1탭 반응
+    if (target.closest("#dailyPushCard, #dailyPushResFoot, #dpMenuSection")) {
+      if (target.closest("select, option, a, input, textarea, label")) return; // 시간 선택 등은 그대로
       handleToggle(e);
       return;
     }
@@ -1227,7 +1423,7 @@
     });
     window.addEventListener("focus", function () { render(); });
 
-    if ("serviceWorker" in navigator && navigator.serviceWorker.addEventListener) {
+    if ("serviceWorker" in navigator && navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
       navigator.serviceWorker.addEventListener("message", function (ev) {
         if (ev && ev.data && ev.data.type === "TAROT_DAILY_PUSH") goDailyFromPush();
       });
