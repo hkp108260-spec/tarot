@@ -4,6 +4,10 @@
 -- ----------------------------------------------------------------------------
 --  • service 컬럼('saju' | 'tarot')으로 두 서비스를 한 테이블에서 구분합니다.
 --    → 별별사주는 service = 'saju', 별별타로는 service = 'tarot' 행만 등록/발송합니다.
+--  • user_id 는 auth.users(id) 를 on delete cascade 로 참조합니다 — 회원 탈퇴 시 해당 계정의 구독 행이 자동 삭제 (R4).
+--  • register_push_subscription 은 endpoint 를 브라우저 푸시 서비스 호스트 allowlist
+--    (fcm.googleapis.com · updates.push.services.mozilla.com · web.push.apple.com · *.notify.windows.com)
+--    로만 허용합니다. 두 RPC 모두 set search_path = '' + 스키마 한정으로 실행합니다.
 --  • 두 사이트 모두 같은 SECURITY DEFINER RPC 로만 등록·해제합니다.
 --      register_push_subscription(p_service, p_endpoint, p_p256dh, p_auth,
 --                                p_timezone, p_send_hour, p_lang)
@@ -21,7 +25,7 @@ create extension if not exists pgcrypto;
 
 create table if not exists public.push_subscriptions (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users(id) on delete set null,
+  user_id uuid references auth.users(id) on delete cascade,
   service text not null default 'tarot' check (service in ('saju', 'tarot')),
   endpoint text not null,
   p256dh text not null,
@@ -39,7 +43,35 @@ create table if not exists public.push_subscriptions (
 );
 
 -- 기존 테이블이 먼저 만들어져 있어도 충돌 없이 컬럼 보강
-alter table public.push_subscriptions add column if not exists user_id uuid references auth.users(id) on delete set null;
+alter table public.push_subscriptions add column if not exists user_id uuid references auth.users(id) on delete cascade;
+
+-- 🔒 R4: 회원 탈퇴(auth.users 행 삭제) 시 해당 계정의 푸시 구독을 자동 삭제 (on delete cascade).
+--    예전 버전에서 on delete set null 로 만들어진 테이블이어도 안전하게 cascade 로 교체합니다.
+--    (idempotent: 이미 cascade FK 가 있으면 아무 것도 하지 않음)
+do $$
+declare
+  v_rec record;
+  v_has_cascade boolean := false;
+begin
+  for v_rec in
+    select c.conname, c.confdeltype
+      from pg_catalog.pg_constraint c
+     where c.conrelid = 'public.push_subscriptions'::regclass
+       and c.contype = 'f'
+       and c.confrelid = 'auth.users'::regclass
+  loop
+    if v_rec.confdeltype = 'c' then
+      v_has_cascade := true;
+    else
+      execute format('alter table public.push_subscriptions drop constraint %I', v_rec.conname);
+    end if;
+  end loop;
+  if not v_has_cascade then
+    alter table public.push_subscriptions
+      add constraint push_subscriptions_user_id_fkey
+      foreign key (user_id) references auth.users(id) on delete cascade;
+  end if;
+end $$;
 alter table public.push_subscriptions add column if not exists service text not null default 'tarot';
 alter table public.push_subscriptions add column if not exists timezone text not null default 'Asia/Seoul';
 alter table public.push_subscriptions add column if not exists send_hour smallint not null default 8;
@@ -60,9 +92,10 @@ create index if not exists push_subscriptions_service_hour_idx on public.push_su
 create or replace function public.push_subscriptions_touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
-  new.updated_at = now();
+  new.updated_at = pg_catalog.now();
   return new;
 end;
 $$;
@@ -106,7 +139,7 @@ create or replace function public.register_push_subscription(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
@@ -124,6 +157,11 @@ begin
   end if;
   if p_endpoint is null or length(p_endpoint) < 20 or length(p_endpoint) > 2048 or p_endpoint !~ '^https://' then
     return jsonb_build_object('ok', false, 'message', 'invalid_endpoint');
+  end if;
+  -- 🛡 브라우저 푸시 서비스 호스트 allowlist (FCM/Chrome·Mozilla Firefox·Apple Safari·Microsoft Windows)
+  --    임의의 HTTPS 주소를 등록해 서버가 그 주소로 POST 하게 만드는 것(제한적 SSRF·스팸 루트)을 막습니다.
+  if p_endpoint !~* '^https://(fcm\.googleapis\.com/|updates\.push\.services\.mozilla\.com/|web\.push\.apple\.com/|[a-z0-9-]+\.notify\.windows\.com/)' then
+    return jsonb_build_object('ok', false, 'message', 'invalid_endpoint_host');
   end if;
   if p_p256dh is null or p_auth is null or length(p_p256dh) < 10 or length(p_auth) < 8 then
     return jsonb_build_object('ok', false, 'message', 'invalid_keys');
@@ -178,7 +216,7 @@ create or replace function public.unregister_push_subscription(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();

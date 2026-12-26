@@ -9,7 +9,8 @@
 //  • 비밀키는 전부 Supabase Secrets 에서만 읽습니다 (저장소/코드에 값 없음):
 //      VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, CRON_SECRET
 //      (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 Supabase 가 자동 제공)
-//  • 호출 인증: x-cron-secret 헤더 또는 Authorization: Bearer <CRON_SECRET>
+//  • 호출 인증: x-cron-secret 헤더 또는 Authorization: Bearer <CRON_SECRET> (상수시간 비교 safeEqual)
+//  • service 는 'tarot' 만 허용합니다(사주 구독자에게 타로 메시지가 나가지 않도록 고정).
 //  • 수동 테스트(비밀 헤더 필요):  ?service=tarot&force=1&dryRun=1
 // ============================================================================
 
@@ -24,7 +25,7 @@ const CORS_HEADERS: Record<string, string> = {
 
 const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
 const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
-const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:bbsaju.help@gmail.com";
+const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:help.bbstudio@gmail.com";
 const CRON_SECRET = Deno.env.get("CRON_SECRET") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -60,6 +61,14 @@ function json(status: number, body: Record<string, unknown>): Response {
     status,
     headers: { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" },
   });
+}
+
+/** 시크릿 비교 — 길이가 같을 때 모든 문자를 끝까지 비교(상수시간)해 타이밍 차이를 없앰 */
+function safeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 /** 구독의 timezone 기준 현재 시(0–23). 시간대 해석 실패 시 Asia/Seoul(UTC+9) 로 폴백 */
@@ -146,13 +155,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const headerSecret = req.headers.get("x-cron-secret") || "";
   const authHeader = req.headers.get("authorization") || "";
   const bearer = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7) : "";
-  if (headerSecret !== CRON_SECRET && bearer !== CRON_SECRET) {
+  if (!safeEqual(headerSecret, CRON_SECRET) && !safeEqual(bearer, CRON_SECRET)) {
     return json(401, { ok: false, message: "unauthorized" });
   }
 
   const url = new URL(req.url);
   const service = (url.searchParams.get("service") || "tarot").toLowerCase();
-  if (service !== "tarot" && service !== "saju") return json(400, { ok: false, message: "invalid_service" });
+  // 이 함수는 타로 전용입니다 — service=saju 등 다른 값은 거절(사주 구독자에게 타로 문구가 가는 사고 방지)
+  if (service !== "tarot") return json(400, { ok: false, message: "invalid_service" });
   const force = url.searchParams.get("force") === "1";
   const dryRun = url.searchParams.get("dryRun") === "1";
   const hourOverride = url.searchParams.get("hour");

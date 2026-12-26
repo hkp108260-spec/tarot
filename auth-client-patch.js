@@ -17,8 +17,13 @@
  *      )
  *   2. One line right before </body>, AFTER the main inline <script>:
  *        <script src="auth-client-patch.js"></script>
- *      (This file loads @supabase/supabase-js@2 from the jsDelivr CDN itself —
- *       verified working with supabase-js 2.121.0, which recognises sb_publishable_ keys.)
+ *      (This file loads @supabase/supabase-js from the jsDelivr CDN itself, pinned to an
+ *       exact version (2.121.0) with a SHA-384 Subresource Integrity check — verified
+ *       working with supabase-js 2.121.0, which recognises sb_publishable_ keys.)
+ *      [Security R5] When upgrading: set SUPABASE_JS_VERSION to the new exact version,
+ *       download https://cdn.jsdelivr.net/npm/@supabase/supabase-js@<version>/dist/umd/supabase.js,
+ *       compute `openssl dgst -sha384 -binary supabase.js | openssl base64 -A`, and put the
+ *       resulting `sha384-...` in SUPABASE_JS_SRI. Never use a floating @2 range or skip SRI.
  *
  * GRACEFUL FALLBACK (unconfigured keys OR offline, e.g. an embedded mini-app)
  *   Nothing on the page is changed until supabase-js has loaded successfully.
@@ -50,7 +55,14 @@
    * ──────────────────────────────────────────────────────────────────────── */
   var SUPABASE_URL = "https://gawrhizkwnisbppgazfl.supabase.co";
   var SUPABASE_ANON_KEY = "sb_publishable_eowr2ruHaJF54mHckcWayw_9CLHZ07c";
-  var SUPABASE_JS_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  // 🔒 R5: 정확한 버전 핀 + SHA-384 SRI(무결성 검증).
+  //   dist/umd/supabase.js 는 전역 window.supabase 를 만드는 UMD 빌드입니다(jsDelivr 기본 진입점과 같은 파일이지만
+  //   jsDelivr 가 동적 배너를 붙이지 않는 고정 경로라 해시가 안정적입니다).
+  //   버전을 올릴 때: SUPABASE_JS_VERSION 변경 → 새 파일 내려받아
+  //   `openssl dgst -sha384 -binary | openssl base64 -A` 결과를 SUPABASE_JS_SRI 에 반영.
+  var SUPABASE_JS_VERSION = "2.121.0";
+  var SUPABASE_JS_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@" + SUPABASE_JS_VERSION + "/dist/umd/supabase.js";
+  var SUPABASE_JS_SRI = "sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p";
   var CANONICAL_SITE = "https://tarot.bbsaju.com/";
   var PENDING_REF_KEY = "bbsaju_pending_ref";
 
@@ -1366,6 +1378,8 @@
       s.src = SUPABASE_JS_CDN;
       s.async = true;
       s.crossOrigin = "anonymous";
+      s.integrity = SUPABASE_JS_SRI;
+      s.referrerPolicy = "no-referrer";
       s.onload = function () {
         if (window.supabase && typeof window.supabase.createClient === "function") resolve(window.supabase);
         else reject(new Error("supabase-js loaded but window.supabase.createClient is missing"));
