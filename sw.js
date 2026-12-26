@@ -15,10 +15,11 @@
  *  • v9: 🔗 별별 패밀리 3총사 크로스 링크(상단 별별손금 ↗ 탭) 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • v10: 3개 앱 통일 2줄 헤더(1줄 사주·타로·손금 3탭 / 2줄 가+ 큰 글씨·언어·로그인) 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • v11: 1줄 3탭 브랜드 아이콘 복원(icons/tab-saju.png·tab-tarot.png·tab-palm.png 로컬 아이콘 20×20) 배포에 맞춰 HTML 캐시 이름 갱신.
+ *  • v12: 심층 분석 차액 ⭐ +별 1개 전 모드 확대(7모드 · 기본 리딩 뒤 차액 안내) · 하단 면책·약관 AI 기반 고지(4개 국어) · 홈 맨 아래 '📲 홈 화면에 추가' 버튼 standalone에서도 항상 표시 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • push 이벤트 → 알림 표시, notificationclick → 열린 창 포커스 또는 새 창.
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v11";
-const HTML_CACHE = "tarot-html-v11";
+const SW_VERSION = "tarot-sw-v12";
+const HTML_CACHE = "tarot-html-v12";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {

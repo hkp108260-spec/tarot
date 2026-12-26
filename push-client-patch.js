@@ -548,7 +548,9 @@
       iosNeedsInstall: !!(api.isIOS && !api.isStandalone),
       vapidConfigured: api.vapidConfigured,
       installAvailable: !!(deferredPrompt || (api.isIOS && !api.isStandalone)),
-      installButtonVisible: !api.isStandalone,
+      // 2026-12-26 희경님: "사주랑 타로에 맨밑에 홈화면 추가 버튼이 없어졌어" →
+      // standalone(이미 설치된 앱)에서도 홈 맨 아래 버튼을 항상 보여 준다.
+      installButtonVisible: true,
       installPromptReady: !!deferredPrompt,
       androidInApp: detectAndroidInApp(),
       installLanding: isInstallLanding(),
@@ -826,7 +828,8 @@
     syncHourSelects();
     var installBtn = document.getElementById("dpInstallBtn");
     var installRow = document.getElementById("dpInstallRow");
-    if (installRow) installRow.style.display = st.isStandalone ? "none" : "";
+    // 홈 '아침 타로 알림' 카드 아래 '📲 홈 화면에 추가' 바 — standalone 포함 항상 노출
+    if (installRow) installRow.style.display = "";
     if (installBtn) {
       installBtn.classList.toggle("show", st.installButtonVisible);
       installBtn.textContent = st.iosNeedsInstall ? t.installIos : t.installBtn;
@@ -1214,14 +1217,19 @@
   api.preview = showPreviewNotification;
 
   /* ────────────────────────────────────────────────────────────────────────
-   * 11. Install (항상 노출 — standalone PWA로 설치돼 실행 중일 때만 숨김)
+   * 11. Install (항상 노출 — 2026-12-26 standalone에서도 항상 표시)
    *    클릭 시: beforeinstallprompt → 원탭 prompt() /
    *    Android 인앱·WebView → 크롬 intent:// 시트 /
-   *    일반 Chrome no-prompt → ⋮ 2줄 안내 / iOS → 3단계 안내
+   *    일반 Chrome no-prompt → ⋮ 2줄 안내 / iOS → 3단계 안내 /
+   *    이미 standalone(앱 설치됨) → OS별 간단 안내 모달
    * ──────────────────────────────────────────────────────────────────────── */
   function handleInstall() {
     api.isStandalone = detectStandalone();
-    if (api.isStandalone) return;
+    if (api.isStandalone) {
+      // 이미 홈 화면에 추가된 앱에서도 버튼이 항상 보이므로, 누르면 OS별 안내 모달을 띄운다.
+      openSheet(api.isIOS ? "ios" : "guide");
+      return;
+    }
     if (api.isIOS) {
       openSheet("ios");
       return;
