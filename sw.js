@@ -12,10 +12,11 @@
  *  • v6: 📧 문의 메일 help.bbstudio@gmail.com 변경(푸터·약관·개인정보처리방침·가이드 4개 언어)에 맞춰 HTML 캐시 이름 갱신.
  *  • v7: 📚 타로 사전(/guide/) 최신 메뉴·기능 반영(6페이지)에 맞춰 HTML 캐시 이름 갱신.
  *  • v8: 🔒 보안 패치(R5 Supabase SDK 버전 핀+SRI, CSP·referrer 메타, 개인정보처리방침 푸시 구독 정보)에 맞춰 HTML 캐시 이름 갱신.
+ *  • v9: 🔗 별별 패밀리 3총사 크로스 링크(상단 별별손금 ↗ 탭) 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • push 이벤트 → 알림 표시, notificationclick → 열린 창 포커스 또는 새 창.
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v8";
-const HTML_CACHE = "tarot-html-v8";
+const SW_VERSION = "tarot-sw-v9";
+const HTML_CACHE = "tarot-html-v9";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
