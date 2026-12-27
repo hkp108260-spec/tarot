@@ -601,7 +601,8 @@
         '<span class="dp-time-row" id="dpTimeRowHome"><span class="dp-time-ico" aria-hidden="true">⏰</span><select class="dp-time-select" id="dpHourHome" data-dp-hour="home"></select></span>' +
       '</span>' +
       '<button class="dp-switch" id="dpSwitchHome" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
-    var anchor = document.getElementById("openVaultBtn");
+    // 홈 하단 카드 순서 통일(3개 앱 · 2026-12-27): 📚 내 보관함 → 🎁 별 나눠주기 → 🔔 아침 타로 알림 → 📲 홈 화면에 추가
+    var anchor = document.getElementById("openShareTicketBtn") || document.getElementById("openVaultBtn");
     if (anchor && anchor.parentNode) {
       anchor.parentNode.insertBefore(card, anchor.nextSibling);
     } else {
