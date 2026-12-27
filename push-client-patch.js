@@ -31,6 +31,10 @@
  *    - 카드 줄(제목·부제·아이콘) 아무 곳이나 눌러도 토글(시간 선택·링크 제외).
  *    - 홈 화면 앱(standalone)에서 차단 안내 문구를 폰 설정 기준으로 표시.
  *    - onToastLocal 의 {time} 치환 누락 수정, serviceWorker 미지원 크래시 방지.
+ *  • v1.3.2 (3개 앱 아침 알림 문구 통일):
+ *    - 배지 꺼짐/켜짐(KO) · OFF/ON(EN·JA) · 關閉/開啟(ZH)
+ *    - OFF 「매일 {time} · 오늘의 타로를 무료로 보내 드려요」 / ON 「매일 {time}에 도착해요 · 원치 않으면 언제든 OFF」
+ *    - 홈·결과·계정 메뉴 시간 줄에 '⏰ 알림 시간' 라벨 추가 · 권한 차단 안내는 차단일 때만 유지
  * ========================================================================== */
 (function () {
   "use strict";
@@ -57,7 +61,7 @@
   var VAPID_PUBLIC_KEY = String(overrideCfg.vapidPublicKey != null ? overrideCfg.vapidPublicKey : VAPID_PUBLIC_KEY_DEFAULT).trim();
 
   var api = {
-    version: "1.2.0",
+    version: "1.3.2",
     supported: false,
     isIOS: false,
     isStandalone: false,
@@ -89,11 +93,11 @@
   var I18N = {
     ko: {
       title: "아침 타로 알림",
-      stateOn: "ON", stateOff: "OFF",
-      homeSub: "매일 {time} · 오늘의 타로 카드를 무료로 보내 드려요",
-      homeSubOn: "매일 {time} · 오늘의 타로 카드가 도착해요",
-      resSub: "매일 {time} · 오늘의 타로 카드를 받아 보세요",
-      resSubOn: "매일 {time} · 오늘의 타로가 도착해요",
+      stateOn: "켜짐", stateOff: "꺼짐",
+      homeSub: "매일 {time} · 오늘의 타로를 무료로 보내 드려요",
+      homeSubOn: "매일 {time}에 도착해요 · 원치 않으면 언제든 OFF",
+      resSub: "매일 {time} · 오늘의 타로를 무료로 보내 드려요",
+      resSubOn: "매일 {time}에 도착해요 · 원치 않으면 언제든 OFF",
       menuTitle: "🔔 아침 타로 알림",
       menuSub: "매일 {time} · 언제든 OFF",
       toggleAria: "아침 타로 알림 켜기/끄기",
@@ -157,10 +161,10 @@
     en: {
       title: "Morning Tarot Alert",
       stateOn: "ON", stateOff: "OFF",
-      homeSub: "Every day {time} · Get today's tarot card for free",
-      homeSubOn: "Every day {time} · Today's tarot card is on its way",
-      resSub: "Every day {time} · Get today's tarot card",
-      resSubOn: "Every day {time} · Today's tarot is on its way",
+      homeSub: "Daily at {time} · Free today's tarot delivered to you",
+      homeSubOn: "Arrives daily at {time} · Turn OFF anytime",
+      resSub: "Daily at {time} · Free today's tarot delivered to you",
+      resSubOn: "Arrives daily at {time} · Turn OFF anytime",
       menuTitle: "🔔 Morning Tarot Alert",
       menuSub: "Daily {time} · Turn off anytime",
       toggleAria: "Turn morning tarot alerts on or off",
@@ -208,10 +212,10 @@
       needGrant: "Please allow notifications to receive alerts",
       subFailed: "Couldn't register for alerts. Please try again shortly.",
       installed: "Added to Home Screen! 📲",
-      homeSubPending: "Daily {time} · Allow notifications to receive it · Tap for how",
-      resSubPending: "Daily {time} · Allow notifications to receive it",
-      homeSubLocalOn: "Daily {time} · Setting saved · arrives once sending is connected",
-      resSubLocalOn: "Daily {time} · Setting saved · arrives once sending is connected",
+      homeSubPending: "Daily at {time} · Allow notifications to receive it · Tap for how",
+      resSubPending: "Daily at {time} · Allow notifications to receive it",
+      homeSubLocalOn: "Daily at {time} · Setting saved · arrives once sending is connected",
+      resSubLocalOn: "Daily at {time} · Setting saved · arrives once sending is connected",
       homeSubDenied: "Notifications are blocked · Tap to see how to allow",
       menuSubOn: "Daily {time} · On · Turn off anytime",
       deniedBodyApp: "Go to Settings → Apps → Byeolbyeol Tarot (or Chrome) → Notifications → Allow, then turn it on again.",
@@ -222,13 +226,13 @@
       iosToast: "On iPhone, add to Home Screen first to turn on alerts"
     },
     ja: {
-      title: "朝のタロット通知",
+      title: "朝のタロットアラート",
       stateOn: "ON", stateOff: "OFF",
-      homeSub: "毎日 {time} · 今日のタロットカードを無料でお届け",
-      homeSubOn: "毎日 {time} · 今日のタロットカードが届きます",
-      resSub: "毎日 {time} · 今日のタロットカードを受け取る",
-      resSubOn: "毎日 {time} · 今日のタロットが届きます",
-      menuTitle: "🔔 朝のタロット通知",
+      homeSub: "毎日{time} · 今日のタロットを無料でお届けします",
+      homeSubOn: "毎日{time}に届きます · いつでもOFFにできます",
+      resSub: "毎日{time} · 今日のタロットを無料でお届けします",
+      resSubOn: "毎日{time}に届きます · いつでもOFFにできます",
+      menuTitle: "🔔 朝のタロットアラート",
       menuSub: "毎日 {time} · いつでもOFF",
       toggleAria: "朝のタロット通知のオン・オフ",
       timeLabel: "通知時間",
@@ -289,13 +293,13 @@
       iosToast: "iPhoneはホーム画面に追加してから通知をオンにできます"
     },
     zh: {
-      title: "早晨塔羅通知",
-      stateOn: "ON", stateOff: "OFF",
-      homeSub: "每日 {time} · 免費傳送今日塔羅卡",
-      homeSubOn: "每日 {time} · 今日塔羅卡即將送達",
-      resSub: "每日 {time} · 接收今日塔羅卡",
-      resSubOn: "每日 {time} · 今日塔羅即將送達",
-      menuTitle: "🔔 早晨塔羅通知",
+      title: "晨間塔羅提醒",
+      stateOn: "開啟", stateOff: "關閉",
+      homeSub: "每天 {time} · 免費送上今日塔羅",
+      homeSubOn: "每天 {time} 送達 · 隨時可關閉",
+      resSub: "每天 {time} · 免費送上今日塔羅",
+      resSubOn: "每天 {time} 送達 · 隨時可關閉",
+      menuTitle: "🔔 晨間塔羅提醒",
       menuSub: "每日 {time} · 隨時OFF",
       toggleAria: "開啟或關閉早晨塔羅通知",
       timeLabel: "通知時間",
@@ -342,10 +346,10 @@
       needGrant: "請允許通知才能收到提醒",
       subFailed: "通知註冊失敗，請稍後再試。",
       installed: "已加入主畫面！ 📲",
-      homeSubPending: "每日 {time} · 允許通知後即可收到 · 點此看方法",
-      resSubPending: "每日 {time} · 允許通知後即可收到",
-      homeSubLocalOn: "每日 {time} · 已儲存設定 · 連接發送後送達",
-      resSubLocalOn: "每日 {time} · 已儲存設定 · 連接發送後送達",
+      homeSubPending: "每天 {time} · 允許通知後即可收到 · 點此看方法",
+      resSubPending: "每天 {time} · 允許通知後即可收到",
+      homeSubLocalOn: "每天 {time} · 已儲存設定 · 連接發送後送達",
+      resSubLocalOn: "每天 {time} · 已儲存設定 · 連接發送後送達",
       homeSubDenied: "通知已被封鎖 · 點此看允許方法",
       menuSubOn: "每日 {time} · 開啟 · 隨時OFF",
       deniedBodyApp: "手機設定 → 應用程式 → 星辰塔羅(或 Chrome) → 通知 → 改為「允許」後再開啟一次。",
@@ -598,7 +602,7 @@
           '<span class="dp-state" id="dpHomeState" data-dp-state></span>' +
         '</span>' +
         '<span class="dp-sub" id="dpHomeSub" data-dp-sub="home"></span>' +
-        '<span class="dp-time-row" id="dpTimeRowHome"><span class="dp-time-ico" aria-hidden="true">⏰</span><select class="dp-time-select" id="dpHourHome" data-dp-hour="home"></select></span>' +
+        '<span class="dp-time-row" id="dpTimeRowHome"><span class="dp-time-ico" aria-hidden="true">⏰</span><span class="dp-time-label" data-dp="timeLabel"></span><select class="dp-time-select" id="dpHourHome" data-dp-hour="home"></select></span>' +
       '</span>' +
       '<button class="dp-switch" id="dpSwitchHome" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
     // 홈 하단 카드 순서 통일(3개 앱 · 2026-12-27): 📚 내 보관함 → 🎁 별 나눠주기 → 🔔 아침 타로 알림 → 📲 홈 화면에 추가
@@ -630,7 +634,7 @@
           '<span class="dp-state" id="dpResState" data-dp-state></span>' +
         '</span>' +
         '<span class="dp-sub" id="dpResSub" data-dp-sub="res"></span>' +
-        '<span class="dp-time-row" id="dpTimeRowRes"><span class="dp-time-ico" aria-hidden="true">⏰</span><select class="dp-time-select" id="dpHourRes" data-dp-hour="res"></select></span>' +
+        '<span class="dp-time-row" id="dpTimeRowRes"><span class="dp-time-ico" aria-hidden="true">⏰</span><span class="dp-time-label" data-dp="timeLabel"></span><select class="dp-time-select" id="dpHourRes" data-dp-hour="res"></select></span>' +
       '</span>' +
       '<button class="dp-switch dp-switch-sm" id="dpSwitchRes" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
     return foot;
@@ -644,7 +648,7 @@
       '<span class="dp-menu-copy">' +
         '<span class="dp-menu-title" data-dp="menuTitle"></span>' +
         '<span class="dp-menu-sub" data-dp="menuSub"></span>' +
-        '<span class="dp-time-row" id="dpTimeRowMenu"><span class="dp-time-ico" aria-hidden="true">⏰</span><select class="dp-time-select" id="dpHourMenu" data-dp-hour="menu"></select></span>' +
+        '<span class="dp-time-row" id="dpTimeRowMenu"><span class="dp-time-ico" aria-hidden="true">⏰</span><span class="dp-time-label" data-dp="timeLabel"></span><select class="dp-time-select" id="dpHourMenu" data-dp-hour="menu"></select></span>' +
       '</span>' +
       '<button class="dp-switch dp-switch-sm" id="dpSwitchMenu" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
     return sec;
