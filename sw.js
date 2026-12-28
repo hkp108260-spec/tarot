@@ -20,9 +20,10 @@
  *  • v14: 3개 앱 아침 알림 문구·배지·시간 표시 통일(제목·켜짐/꺼짐·매일 {시간} 문구·⏰ 알림 시간 라벨, 4개 국어) 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • v15: 🌶️ 빨간맛 속마음 타로 '사이다 할멈' 팩폭 말투 전면 개편(4개 국어 · SPICY_I18N·SPICY_FLAG_52·시빌라 52장 카드 문구) · 리딩 헤더 배지 · 결과 카드 '할멈의 한마디' · 사업자등록번호·주소 반영 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • push 이벤트 → 알림 표시, notificationclick → 열린 창 포커스 또는 새 창.
+ *  • v16: 📞 고객센터 전화번호 010-8082-9466(EN/JA/ZH +82-10-8082-9466) 반영(약관·개인정보 4개 국어 및 guide 약관·개인정보) 배포에 맞춰 HTML 캐시 이름 갱신.
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v15";
-const HTML_CACHE = "tarot-html-v15";
+const SW_VERSION = "tarot-sw-v16";
+const HTML_CACHE = "tarot-html-v16";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
