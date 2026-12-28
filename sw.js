@@ -23,9 +23,10 @@
  *  • v16: 📞 고객센터 전화번호 010-8082-9466(EN/JA/ZH +82-10-8082-9466) 반영(약관·개인정보 4개 국어 및 guide 약관·개인정보) 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • v17: 📲 '홈 화면에 앱으로 설치' 필 카드·2단계 안내 모달 개편(standalone 자동 숨김 · accepted 숨김+토스트 · dismissed 유지 · 4개 국어 KO·EN·JA·ZH) 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • v18: 📊 Google Analytics 4(GA4 · G-R2QB28SVJ1) 설치 — index·guide 6페이지 gtag.js · CSP에 googletagmanager/google-analytics 최소 허용 · 개인정보처리방침 4개 국어 GA4 고지 반영.
+ *  • v19: 👵 별별타로 '빨간맛 속마음 타로' 간판 → '사이다 할멈(속마음 팩폭)'으로 전면 개명(4개 국어 · KO 사이다 할멈 / EN Sassy Granny / JA 辛口ばあちゃん / ZH 毒舌阿嬤) — 홈 타일 제목·부제, 안내 모달, 리딩·통합 리딩, 공유 카드, 업셀, 약관·가이드 반영(내부 spicy 키·localStorage·GA4 이벤트는 유지).
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v18";
-const HTML_CACHE = "tarot-html-v18";
+const SW_VERSION = "tarot-sw-v19";
+const HTML_CACHE = "tarot-html-v19";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
