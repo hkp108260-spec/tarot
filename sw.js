@@ -22,9 +22,10 @@
  *  • push 이벤트 → 알림 표시, notificationclick → 열린 창 포커스 또는 새 창.
  *  • v16: 📞 고객센터 전화번호 010-8082-9466(EN/JA/ZH +82-10-8082-9466) 반영(약관·개인정보 4개 국어 및 guide 약관·개인정보) 배포에 맞춰 HTML 캐시 이름 갱신.
  *  • v17: 📲 '홈 화면에 앱으로 설치' 필 카드·2단계 안내 모달 개편(standalone 자동 숨김 · accepted 숨김+토스트 · dismissed 유지 · 4개 국어 KO·EN·JA·ZH) 배포에 맞춰 HTML 캐시 이름 갱신.
+ *  • v18: 📊 Google Analytics 4(GA4 · G-R2QB28SVJ1) 설치 — index·guide 6페이지 gtag.js · CSP에 googletagmanager/google-analytics 최소 허용 · 개인정보처리방침 4개 국어 GA4 고지 반영.
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v17";
-const HTML_CACHE = "tarot-html-v17";
+const SW_VERSION = "tarot-sw-v18";
+const HTML_CACHE = "tarot-html-v18";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
