@@ -1031,6 +1031,8 @@ header {
 }
 .footer-link:active { opacity: 0.6; }
 .footer-sep { color: #B9AEC8; }
+.footer-contact { margin: 6px 0 0; }
+.footer-contact .footer-link { padding: 4px 2px; }
 .footer-copy { margin: 8px 0 0; font-size: 11.5px; color: #8C7A9F; }
 
 /* 토스트 (auth-client-patch.js의 #toast 훅) */
@@ -3957,6 +3959,7 @@ html.large-text .spicy-notice-body { font-size: 16.5px; line-height: 1.66; }
 html.large-text .spicy-notice-btn { font-size: 17px; }
 html.large-text .disclaimer { font-size: 14px; line-height: 1.55; }
 html.large-text .footer-links, html.large-text .footer-link { font-size: 15px; }
+html.large-text .footer-contact .footer-link { font-size: 15px; }
 html.large-text .footer-copy { font-size: 14px; }
 
 html.large-text .ticket-wallet-note { font-size: 15.5px; line-height: 1.45; }
@@ -4003,10 +4006,11 @@ html.large-text .vault-share-btn { font-size: 16px; }
 html.large-text #vaultAcctBtn.bbs-vault-btn { font-size: 16px; }
 
 /* ---- 🔔 아침 타로 알림 카드 (push-client-patch.js 주입 스타일 덮어쓰기) ---- */
-html.large-text .dp-ico { font-size: 24px; }
-html.large-text .dp-title { font-size: 20px; }
-html.large-text .dp-state { font-size: 13px; padding: 3px 8px; }
-html.large-text .dp-sub { font-size: 15px; line-height: 1.48; }
+html.large-text .dp-card { padding: 16px 15px 15px; }
+html.large-text .dp-ico { width: 48px; height: 48px; flex-basis: 48px; font-size: 25px; }
+html.large-text .dp-title { font-size: 19.5px; }
+html.large-text .dp-state { font-size: 12.5px; padding: 3px 8px; }
+html.large-text .dp-sub { font-size: 14.5px; line-height: 1.48; }
 html.large-text .dp-knob { font-size: 13px; }
 html.large-text .dp-install-btn { font-size: 16px; }
 html.large-text .dp-res-foot .dp-ico { font-size: 22px; }
@@ -4022,8 +4026,8 @@ html.large-text .dp-step b { font-size: 14px; }
 html.large-text .dp-sheet-note { font-size: 15px; line-height: 1.55; }
 html.large-text .dp-btn { font-size: 17px; }
 html.large-text .dp-time-ico { font-size: 13px; }
-html.large-text .dp-time-label { font-size: 14px; }
-html.large-text .dp-time-select { font-size: 14px; }
+html.large-text .dp-time-label { font-size: 14.5px; }
+html.large-text .dp-time-select { font-size: 15px; }
 html.large-text .dp-sheet-time .dp-time-label { font-size: 16px; }
 html.large-text .dp-sheet-time .dp-time-select { font-size: 15px; }
 
@@ -4169,9 +4173,8 @@ html.large-text .bbs-signout-btn { font-size: 15px; }
       <button class="footer-link" id="openTermsBtn" type="button" data-i18n="termsTitle">이용약관</button>
       <span class="footer-sep" aria-hidden="true">·</span>
       <a class="footer-link" id="footerGuideLink" href="https://tarot.bbsaju.com/guide/" data-i18n="footerGuide">타로 사전</a>
-      <span class="footer-sep" aria-hidden="true">·</span>
-      <a class="footer-link" id="footerContact" href="mailto:help.bbstudio@gmail.com" data-i18n="footerContact">문의 help.bbstudio@gmail.com</a>
     </div>
+    <p class="footer-contact"><a class="footer-link" id="footerContact" href="mailto:help.bbstudio@gmail.com" data-i18n="footerContact">문의 help.bbstudio@gmail.com</a></p>
     <p class="footer-copy" data-i18n="footerCopy">© 2026 별별타로 (tarot.bbsaju.com)</p>
   </footer>
 </div>
@@ -9296,6 +9299,6 @@ upsSheetEl()?.addEventListener("click", function (e) { if (e.target === upsSheet
 <!-- ✨ Gemini AI 맞춤 문장 (Supabase Edge Function generate-reading) — 실패 시 조용히 기본 풀이로 폴백 -->
 <script src="ai-client-patch.js"></script>
 <!-- 🔔 아침 타로 알림 (웹 푸시 + PWA) — 첫 방문 자동 권한 팝업 없음, 스위치를 누를 때만 권한 요청 -->
-<script src="push-client-patch.js?v=1.4.0"></script>
+<script src="push-client-patch.js?v=1.5.0"></script>
 </body>
 </html>

@@ -518,20 +518,23 @@
   function injectStyles() {
     if (document.getElementById("tarotPushStyles")) return;
     var css = [
-      ".dp-card{width:100%;display:flex;align-items:center;gap:12px;margin-top:10px;padding:11px 14px;border-radius:18px;border:1.5px solid rgba(110,130,210,0.28);background:linear-gradient(135deg,#FFFFFF 0%,#EAF3FF 55%,#F0EAFF 100%);box-shadow:0 6px 16px rgba(80,100,170,0.10);font-family:inherit;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}",
-      ".dp-ico{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:#EDF3FF;display:inline-flex;align-items:center;justify-content:center;font-size:20px;line-height:1;transition:background .18s ease;}",
+      /* 3개 앱 공통 아침 알림 카드 규격 (2026-12-30): 헤드 행(아이콘·제목·상태·스위치) + 흰 라운드 알림 시간 행 */
+      ".dp-card{width:100%;box-sizing:border-box;margin-top:12px;padding:14px 15px 13px;border-radius:22px;border:1.5px solid rgba(110,130,210,0.32);background:linear-gradient(135deg,#FFFFFF 0%,#EAF3FF 55%,#F0EAFF 100%);box-shadow:0 8px 20px rgba(80,100,170,0.16);font-family:inherit;position:relative;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}",
+      ".dp-card::after{content:'☀';position:absolute;right:12px;top:-18px;font-size:66px;line-height:1;color:rgba(140,150,230,0.20);pointer-events:none;}",
+      ".dp-head{display:flex;align-items:center;gap:11px;position:relative;z-index:1;}",
+      ".dp-ico{width:42px;height:42px;flex:0 0 42px;border-radius:14px;background:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:1;box-shadow:0 3px 10px rgba(100,120,190,0.16);transition:background .18s ease;}",
       ".dp-ico.on{background:#FFF2D2;}",
-      ".dp-copy{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;}",
+      ".dp-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;}",
       ".dp-title-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}",
-      ".dp-title{font-family:Jua,Pretendard,sans-serif;font-size:16.5px;color:#2E3A72;line-height:1.2;}",
-      ".dp-state{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:#E9EEFB;color:#7B86AD;white-space:nowrap;letter-spacing:.02em;}",
+      ".dp-title{font-family:Jua,Pretendard,sans-serif;font-size:16.5px;font-weight:700;color:#2E3A72;line-height:1.2;}",
+      ".dp-state{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#E9EEFB;color:#7B86AD;white-space:nowrap;line-height:1.35;letter-spacing:.02em;}",
       ".dp-state.on{background:#E8E1FF;color:#5B47B8;}",
-      ".dp-sub{font-size:12px;font-weight:600;color:#5E6A8E;line-height:1.35;word-break:keep-all;}",
-      ".dp-switch{position:relative;flex:0 0 auto;width:50px;height:30px;border-radius:999px;border:0;background:#D7DEEE;cursor:pointer;padding:0;transition:background .18s ease;box-shadow:inset 0 1px 3px rgba(60,80,150,.18);-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}",
+      ".dp-sub{font-size:12px;font-weight:600;color:#5E6A8E;line-height:1.4;word-break:keep-all;}",
+      ".dp-switch{position:relative;flex:0 0 auto;width:52px;height:30px;min-height:30px;border-radius:999px;border:1.5px solid rgba(120,120,210,.28);background:#E3E6F5;cursor:pointer;padding:0;transition:background .18s ease,border-color .18s ease;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}",
       ".dp-switch::after{content:'';position:absolute;inset:-10px;}",
       ".dp-switch[aria-checked='true']{background:linear-gradient(135deg,#8FA8FF 0%,#A48CF0 100%);}",
-      ".dp-knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(50,60,120,.28);transition:transform .18s ease;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#6E5AD0;line-height:1;}",
-      ".dp-switch[aria-checked='true'] .dp-knob{transform:translateX(20px);}",
+      ".dp-knob{position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(50,60,120,.28);transition:transform .18s ease;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#6E5AD0;line-height:1;}",
+      ".dp-switch[aria-checked='true'] .dp-knob{transform:translateX(22px);}",
       ".dp-switch:focus-visible{outline:2px solid #7C74D8;outline-offset:3px;}",
       ".dp-switch:disabled{opacity:.55;cursor:default;}",
       ".dp-switch-sm{width:44px;height:26px;}",
@@ -616,9 +619,11 @@
       ".dp-btn-ghost{background:#F3F5FC;color:#4B5480;border:1.5px solid rgba(120,140,220,.22);}",
       ".dp-btn-test{background:#FFFFFF;color:#4B3F9E;border:1.5px solid rgba(124,116,216,.42);}",
       ".dp-time-row{display:inline-flex;align-items:center;gap:4px;margin-top:4px;max-width:100%;}",
-      ".dp-time-ico{font-size:11px;line-height:1;flex:0 0 auto;}",
-      ".dp-time-label{font-size:11.5px;font-weight:800;color:#4B3F9E;white-space:nowrap;}",
-      ".dp-time-select{font-family:inherit;font-size:11.5px;font-weight:800;line-height:1.25;color:#4B3F9E;background:#F1F5FF;border:1.5px solid rgba(124,116,216,.34);border-radius:999px;padding:3px 8px;max-width:100%;cursor:pointer;box-shadow:0 2px 6px rgba(90,110,190,.08);}",
+      ".dp-card .dp-time-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:7px 9px 7px 11px;border-radius:14px;background:rgba(255,255,255,.82);border:1px solid rgba(110,130,210,.24);position:relative;z-index:1;}",
+      ".dp-menu .dp-time-select,.dp-res-foot .dp-time-select{min-height:0;padding:3px 8px;font-size:11.5px;max-width:100%;}",
+      ".dp-time-ico{font-size:13px;line-height:1;flex:0 0 auto;}",
+      ".dp-time-label{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#3B3F8C;white-space:nowrap;}",
+      ".dp-time-select{font-family:inherit;font-size:12.5px;font-weight:800;line-height:1.25;color:#3B3F8C;background:#FFFDF8;border:1.5px solid rgba(124,116,216,.4);border-radius:999px;min-height:36px;padding:5px 8px;max-width:64%;cursor:pointer;box-shadow:0 2px 6px rgba(90,110,190,.08);}",
       ".dp-time-select:focus-visible{outline:2px solid #7C74D8;outline-offset:2px;}",
       ".dp-time-select:disabled{opacity:.55;cursor:default;}",
       ".dp-menu .dp-time-row{margin-top:4px;}",
@@ -716,17 +721,20 @@
     card.className = "dp-card";
     card.id = "dailyPushCard";
     card.setAttribute("data-dp-card", "home");
+    /* 2026-12-30: 사주·손금과 같은 구조 — 헤드 행(🔔·제목·꺼짐/켜짐·스위치) + 흰 라운드 상자 안 알림 시간 행 */
     card.innerHTML =
-      '<span class="dp-ico" id="dpHomeIco" aria-hidden="true">🔔</span>' +
-      '<span class="dp-copy">' +
-        '<span class="dp-title-row">' +
-          '<span class="dp-title" data-dp="title"></span>' +
-          '<span class="dp-state" id="dpHomeState" data-dp-state></span>' +
+      '<div class="dp-head">' +
+        '<span class="dp-ico" id="dpHomeIco" aria-hidden="true">🔔</span>' +
+        '<span class="dp-copy">' +
+          '<span class="dp-title-row">' +
+            '<span class="dp-title" data-dp="title"></span>' +
+            '<span class="dp-state" id="dpHomeState" data-dp-state></span>' +
+          '</span>' +
+          '<span class="dp-sub" id="dpHomeSub" data-dp-sub="home"></span>' +
         '</span>' +
-        '<span class="dp-sub" id="dpHomeSub" data-dp-sub="home"></span>' +
-        '<span class="dp-time-row" id="dpTimeRowHome"><span class="dp-time-ico" aria-hidden="true">⏰</span><span class="dp-time-label" data-dp="timeLabel"></span><select class="dp-time-select" id="dpHourHome" data-dp-hour="home"></select></span>' +
-      '</span>' +
-      '<button class="dp-switch" id="dpSwitchHome" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>';
+        '<button class="dp-switch" id="dpSwitchHome" type="button" role="switch" aria-checked="false"><span class="dp-knob"></span></button>' +
+      '</div>' +
+      '<div class="dp-time-row" id="dpTimeRowHome"><label class="dp-time-label" for="dpHourHome"><span class="dp-time-ico" aria-hidden="true">⏰</span><span data-dp="timeLabel"></span></label><select class="dp-time-select" id="dpHourHome" data-dp-hour="home"></select></div>';
     // 홈 하단 카드 순서 통일(3개 앱 · 2026-12-27): 📚 내 보관함 → 🎁 별 나눠주기 → 🔔 아침 타로 알림 → 📲 홈 화면에 추가
     var anchor = document.getElementById("openShareTicketBtn") || document.getElementById("openVaultBtn");
     if (anchor && anchor.parentNode) {
