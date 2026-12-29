@@ -26,10 +26,11 @@
  *  • v19: 👵 별별타로 '빨간맛 속마음 타로' 간판 → '사이다 할멈(속마음 팩폭)'으로 전면 개명(4개 국어 · KO 사이다 할멈 / EN Sassy Granny / JA 辛口ばあちゃん / ZH 毒舌阿嬤) — 홈 타일 제목·부제, 안내 모달, 리딩·통합 리딩, 공유 카드, 업셀, 약관·가이드 반영(내부 spicy 키·localStorage·GA4 이벤트는 유지).
  *  • v20: 🎁 친구초대 '하루 최대 3명' 개편 — 초대 링크로 신규 첫 로그인 완료 기준 · 매일 자정(KST) 초기화 · 누적 제한 없음 · 초대 모달 오늘 초대 N/3 카운터·조건 안내 · 4개 국어·약관·guide 반영 · auth-client-patch 오늘 카운트 갱신.
  *  • v21: 📊 익명 방문 카운터(visit-beacon.js) 추가 — 페이지 열림 1회 익명 방문 1건을 별별스튜디오 Supabase record_visit RPC 로 전송(개인정보 없음 · 하루마다 바뀌는 무작위 키 bb_vk_d · 실패해도 조용히 무시).
+ *  • v23: 🌍 언어별 공유 버튼·뒤로가기로 모달 닫기·외국어에서 카카오 로그인 숨김(2026-12-30) — 별 나눠주기 공유 행을 언어마다 다시 그림(ko KakaoTalk·Naver·SMS / en WhatsApp·Telegram·X / ja LINE·X·SMS / zh LINE·WhatsApp·FB + Copy·More, 5개로 More 잘림 해소) · 모달을 열면 history 엔트리를 쌓아 Back 이 앱을 나가지 않고 모달만 닫음 · EN/JA/ZH 로그인에서 카카오 버튼 숨김(Google 우선) · sw.js tarot-sw-v23 / tarot-html-v23.
  *  • v22: 🌐 언어 자동감지·?lang= 우선 적용 — 첫 방문 브라우저 언어(ko/ja/zh→해당 언어 · 그 외→en) · URL ?lang=(ko/en/ja/zh/zh-Hant/zh-TW/zh-HK/zh-MO, zh*→繁體中文) 최우선·localStorage 저장 · 상단 탭·교차 링크에 현재 언어 ?lang= 유지 · visit-beacon p_lang 반영(URL ?lang= 우선) · sw.js tarot-sw-v22 / tarot-html-v22.
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v22";
-const HTML_CACHE = "tarot-html-v22";
+const SW_VERSION = "tarot-sw-v23";
+const HTML_CACHE = "tarot-html-v23";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
