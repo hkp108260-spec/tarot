@@ -25,9 +25,10 @@
  *  • v18: 📊 Google Analytics 4(GA4 · G-R2QB28SVJ1) 설치 — index·guide 6페이지 gtag.js · CSP에 googletagmanager/google-analytics 최소 허용 · 개인정보처리방침 4개 국어 GA4 고지 반영.
  *  • v19: 👵 별별타로 '빨간맛 속마음 타로' 간판 → '사이다 할멈(속마음 팩폭)'으로 전면 개명(4개 국어 · KO 사이다 할멈 / EN Sassy Granny / JA 辛口ばあちゃん / ZH 毒舌阿嬤) — 홈 타일 제목·부제, 안내 모달, 리딩·통합 리딩, 공유 카드, 업셀, 약관·가이드 반영(내부 spicy 키·localStorage·GA4 이벤트는 유지).
  *  • v20: 🎁 친구초대 '하루 최대 3명' 개편 — 초대 링크로 신규 첫 로그인 완료 기준 · 매일 자정(KST) 초기화 · 누적 제한 없음 · 초대 모달 오늘 초대 N/3 카운터·조건 안내 · 4개 국어·약관·guide 반영 · auth-client-patch 오늘 카운트 갱신.
+ *  • v21: 📊 익명 방문 카운터(visit-beacon.js) 추가 — 페이지 열림 1회 익명 방문 1건을 별별스튜디오 Supabase record_visit RPC 로 전송(개인정보 없음 · 하루마다 바뀌는 무작위 키 bb_vk_d · 실패해도 조용히 무시).
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v20";
-const HTML_CACHE = "tarot-html-v20";
+const SW_VERSION = "tarot-sw-v21";
+const HTML_CACHE = "tarot-html-v21";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
