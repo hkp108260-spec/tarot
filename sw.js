@@ -30,9 +30,10 @@
  *  • v23: 🌍 언어별 공유 버튼·뒤로가기로 모달 닫기·외국어에서 카카오 로그인 숨김(2026-12-30) — 별 나눠주기 공유 행을 언어마다 다시 그림(ko KakaoTalk·Naver·SMS / en WhatsApp·Telegram·X / ja LINE·X·SMS / zh LINE·WhatsApp·FB + Copy·More, 5개로 More 잘림 해소) · 모달을 열면 history 엔트리를 쌓아 Back 이 앱을 나가지 않고 모달만 닫음 · EN/JA/ZH 로그인에서 카카오 버튼 숨김(Google 우선) · sw.js tarot-sw-v23 / tarot-html-v23.
  *  • v22: 🌐 언어 자동감지·?lang= 우선 적용 — 첫 방문 브라우저 언어(ko/ja/zh→해당 언어 · 그 외→en) · URL ?lang=(ko/en/ja/zh/zh-Hant/zh-TW/zh-HK/zh-MO, zh*→繁體中文) 최우선·localStorage 저장 · 상단 탭·교차 링크에 현재 언어 ?lang= 유지 · visit-beacon p_lang 반영(URL ?lang= 우선) · sw.js tarot-sw-v22 / tarot-html-v22.
  *  • v25: 🎁 별 초대 '하루 최대 5명' 확대 (2026-12-31) — 하루 최대 3명 → 5명 (4개 국어 초대 모달·토스트·약관·guide·README·auth-client-patch 문구 · 오늘 초대 N/5 카운터 · REFERRER_DAILY_CAP 5) · auth-client-patch.js?v=daily5 · sw.js tarot-sw-v25 / tarot-html-v25.
+ *  • v26: 💵 해외 가격표 현지 통화 통일 (2026-12-31) — JA UP_PRICES ¥150/¥300/¥450 · 차액 ¥150 · 충전팩 안내 EN 3개 $2.99·5개 $4.99·10+1개 $9.99 / JA ¥450·¥750·¥1,500 / ZH NT$90·NT$150·NT$300 (KO 4,500원 유지) · sw.js tarot-sw-v26 / tarot-html-v26.
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v25";
-const HTML_CACHE = "tarot-html-v25";
+const SW_VERSION = "tarot-sw-v26";
+const HTML_CACHE = "tarot-html-v26";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
