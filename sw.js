@@ -29,9 +29,10 @@
  *  • v24: 🧱 하단 유틸리티 3카드 + 푸터 3개 앱 통일 (2026-12-30) — 아침 타로 알림 카드를 사주·손금과 같은 구조로(🔔·제목·꺼짐/켜짐·스위치 헤드 행 + 흰 라운드 상자 안 ⏰ 알림 시간 행 · 아이콘 42 · 스위치 52×30 · 시간 선택 36px) · 푸터 3줄(개인정보처리방침 · 이용약관 · 타로 사전 / 문의 help.bbstudio@gmail.com / © 2026 별별타로 (tarot.bbsaju.com)) · push-client-patch.js?v=1.5.0 · sw.js tarot-sw-v24 / tarot-html-v24.
  *  • v23: 🌍 언어별 공유 버튼·뒤로가기로 모달 닫기·외국어에서 카카오 로그인 숨김(2026-12-30) — 별 나눠주기 공유 행을 언어마다 다시 그림(ko KakaoTalk·Naver·SMS / en WhatsApp·Telegram·X / ja LINE·X·SMS / zh LINE·WhatsApp·FB + Copy·More, 5개로 More 잘림 해소) · 모달을 열면 history 엔트리를 쌓아 Back 이 앱을 나가지 않고 모달만 닫음 · EN/JA/ZH 로그인에서 카카오 버튼 숨김(Google 우선) · sw.js tarot-sw-v23 / tarot-html-v23.
  *  • v22: 🌐 언어 자동감지·?lang= 우선 적용 — 첫 방문 브라우저 언어(ko/ja/zh→해당 언어 · 그 외→en) · URL ?lang=(ko/en/ja/zh/zh-Hant/zh-TW/zh-HK/zh-MO, zh*→繁體中文) 최우선·localStorage 저장 · 상단 탭·교차 링크에 현재 언어 ?lang= 유지 · visit-beacon p_lang 반영(URL ?lang= 우선) · sw.js tarot-sw-v22 / tarot-html-v22.
+ *  • v25: 🎁 별 초대 '하루 최대 5명' 확대 (2026-12-31) — 하루 최대 3명 → 5명 (4개 국어 초대 모달·토스트·약관·guide·README·auth-client-patch 문구 · 오늘 초대 N/5 카운터 · REFERRER_DAILY_CAP 5) · auth-client-patch.js?v=daily5 · sw.js tarot-sw-v25 / tarot-html-v25.
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v24";
-const HTML_CACHE = "tarot-html-v24";
+const SW_VERSION = "tarot-sw-v25";
+const HTML_CACHE = "tarot-html-v25";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
