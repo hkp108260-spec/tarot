@@ -32,9 +32,10 @@
  *  • v25: 🎁 별 초대 '하루 최대 5명' 확대 (2026-12-31) — 하루 최대 3명 → 5명 (4개 국어 초대 모달·토스트·약관·guide·README·auth-client-patch 문구 · 오늘 초대 N/5 카운터 · REFERRER_DAILY_CAP 5) · auth-client-patch.js?v=daily5 · sw.js tarot-sw-v25 / tarot-html-v25.
  *  • v26: 💵 해외 가격표 현지 통화 통일 (2026-12-31) — JA UP_PRICES ¥150/¥300/¥450 · 차액 ¥150 · 충전팩 안내 EN 3개 $2.99·5개 $4.99·10+1개 $9.99 / JA ¥450·¥750·¥1,500 / ZH NT$90·NT$150·NT$300 (KO 4,500원 유지) · sw.js tarot-sw-v26 / tarot-html-v26.
  *  • v27: 🛡️ 자동번역 방지·lang 동기화 (2026-12-31) — <meta name="google" content="notranslate"> + <html translate="no" class="notranslate">(index.html·en/index.html) · ?lang= 전환 시 document.documentElement.lang = ko/en/ja/zh-Hant 동기화 확인 · sw.js tarot-sw-v27 / tarot-html-v27.
+ *  • v28: 🍪 공통 언어 쿠키 bb_lang(.bbsaju.com) 동기화 + 뒤로가기(bfcache·back_forward) 복귀 시 쿠키 최우선 반영 + ko 교차 링크 ?lang=ko 명시 (2027-01-01) — ① 언어 변경·부팅 확정 시 bb_lang=<ko|en|ja|zh> 쿠키 저장(Domain=.bbsaju.com·Path=/·Max-Age=1년·SameSite=Lax·Secure, 로컬 테스트는 Domain/Secure 생략) ② 새 탭/직접 진입은 ?lang= → bb_lang → localStorage → navigator.language → ko ③ 뒤로가기·pageshow(persisted) 복원 시 bb_lang 최우선으로 UI·교차 앱 링크(href ?lang=) 즉시 갱신 ④ bbsaju.com·songeum.bbsaju.com 링크는 ko 도 항상 ?lang=ko 명시 ⑤ sw.js tarot-sw-v28 / tarot-html-v28.
  * ========================================================================== */
-const SW_VERSION = "tarot-sw-v27";
-const HTML_CACHE = "tarot-html-v27";
+const SW_VERSION = "tarot-sw-v28";
+const HTML_CACHE = "tarot-html-v28";
 const HTML_NETWORK_TIMEOUT_MS = 6000;
 
 self.addEventListener("install", () => {
